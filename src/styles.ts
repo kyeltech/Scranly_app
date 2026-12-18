@@ -381,14 +381,6 @@ export const loadingScreen = StyleSheet.create({
     gap: 18,
   },
   art: {width: 116, height: 116},
-  // Tines sit on the crossbar and grow upward from it.
-  tine: {
-    position: 'absolute',
-    width: 10,
-    borderRadius: 5,
-    transformOrigin: 'bottom',
-  },
-  forkBase: {position: 'absolute', top: 0, left: 0, width: 116, height: 116},
   brand: {...type_.brandSmall},
   barTrack: {width: 128, height: 5, borderRadius: 3, overflow: 'hidden'},
   barFill: {width: 48, height: 5, borderRadius: 3},

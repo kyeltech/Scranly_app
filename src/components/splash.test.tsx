@@ -7,10 +7,23 @@
  * None of it had been exercised — the component was only ever rendered.
  */
 import React from 'react';
-import {AccessibilityInfo, Animated} from 'react-native';
+import {AccessibilityInfo, Animated, processColor} from 'react-native';
 import {act, render, screen} from '@testing-library/react-native';
 import AnimatedSplash from './AnimatedSplash';
 import {schemes, timing} from '../theme';
+import {MARK_LENGTH} from '../ui/icons';
+
+/**
+ * How much of the stroke is still hidden. Animated props arrive as
+ * interpolations rather than numbers until they are read, and react-native-svg
+ * drops an offset of zero altogether — so nothing there means fully drawn.
+ */
+const hidden = (prop: unknown) =>
+  prop == null
+    ? 0
+    : typeof prop === 'number'
+      ? prop
+      : (prop as {__getValue: () => number}).__getValue();
 
 /** Stands in for the whole animation, so the test decides when it ends. */
 function stubAnimation() {
@@ -208,6 +221,50 @@ describe('AnimatedSplash', () => {
     expect(animation.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('draws the mark on, rather than fading a finished logo in', async () => {
+    motion(false);
+    stubAnimation();
+
+    await render(<AnimatedSplash onFinish={jest.fn()} />);
+    await settle();
+
+    const mark = screen.getByTestId('splash-mark');
+
+    // A dash as long as the path, offset by its whole length, is what hides the
+    // stroke at the start so it can travel round the loop.
+    expect(mark.props.strokeDasharray).toEqual([MARK_LENGTH, MARK_LENGTH]);
+    expect(hidden(mark.props.strokeDashoffset)).toBe(MARK_LENGTH);
+  });
+
+  it('shows the whole mark when the phone asks for reduced motion', async () => {
+    motion(true);
+    stubAnimation();
+
+    await render(<AnimatedSplash onFinish={jest.fn()} />);
+    await settle();
+
+    // Nothing draws it in that case, so the finished frame has to be the one
+    // that is set — an offset left at full length is a splash with no logo.
+    expect(hidden(screen.getByTestId('splash-mark').props.strokeDashoffset)).toBe(0);
+  });
+
+  it('draws the mark in the scheme colour the name is written in', async () => {
+    motion(false);
+    stubAnimation();
+
+    await render(<AnimatedSplash onFinish={jest.fn()} schemeName="black" />);
+    await settle();
+
+    // It used to be a PNG per scheme; the stroke has to land on the same colour.
+    // react-native-svg stores a parsed colour, so compare what the platform
+    // makes of the hex rather than the hex itself.
+    expect(screen.getByTestId('splash-mark').props.stroke).toEqual(
+      expect.objectContaining({
+        payload: processColor(schemes.black.splash.foreground),
+      }),
+    );
+  });
+
   it('takes a scheme override, so the three launch looks can be compared', async () => {
     motion(false);
     stubAnimation();
@@ -216,7 +273,7 @@ describe('AnimatedSplash', () => {
     await settle();
 
     expect(screen.getByLabelText('Scranly')).toBeTruthy();
-    expect(screen.getByText('EAT. LOG. DONE.').props.style).toEqual(
+    expect(screen.getByText('ONE DAY AT A TIME').props.style).toEqual(
       expect.objectContaining({color: schemes.ink.splash.tag}),
     );
   });
@@ -228,7 +285,7 @@ describe('AnimatedSplash', () => {
     await render(<AnimatedSplash onFinish={jest.fn()} />);
     await settle();
 
-    expect(screen.getByText('EAT. LOG. DONE.').props.style).toEqual(
+    expect(screen.getByText('ONE DAY AT A TIME').props.style).toEqual(
       expect.objectContaining({color: schemes.lime.splash.tag}),
     );
   });
