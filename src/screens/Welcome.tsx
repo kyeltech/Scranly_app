@@ -13,7 +13,7 @@ export default function Welcome({onStart}: {onStart?: () => void}) {
         <Mark colour={t.text} />
         <Text style={[type_.brand, styles.word, {color: t.text}]}>Scranly</Text>
         <Text style={[type_.tag, styles.tag, {color: t.textMuted}]}>
-          EAT. LOG. DONE.
+          ONE DAY AT A TIME
         </Text>
         <Text style={[styles.pitch, {color: t.text}]}>
           A food diary that costs nothing and sells nothing. No adverts, no
@@ -25,9 +25,10 @@ export default function Welcome({onStart}: {onStart?: () => void}) {
       </View>
       <View style={styles.actions}>
         <Button label="Set up my targets" onPress={onStart} />
-        <Text style={[styles.invite, {color: t.status.under}]}>
+        
+        {/* TODO: <Text style={[styles.invite, {color: t.status.under}]}>
           I have an invite code
-        </Text>
+        </Text> */}
       </View>
     </Screen>
   );

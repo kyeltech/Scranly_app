@@ -12,7 +12,7 @@ describe('setup', () => {
   it('opens on the welcome, and only the welcome', async () => {
     await render(<Onboarding profile={kyel} />);
 
-    expect(screen.getByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
     expect(screen.queryByText('About you')).toBeNull();
     expect(screen.queryByText('STEP 1 OF 4')).toBeNull();
   });
@@ -24,7 +24,7 @@ describe('setup', () => {
 
     expect(screen.getByText('About you')).toBeTruthy();
     expect(screen.getByText('STEP 1 OF 4')).toBeTruthy();
-    expect(screen.queryByText('EAT. LOG. DONE.')).toBeNull();
+    expect(screen.queryByText('ONE DAY AT A TIME')).toBeNull();
     expect(screen.queryByText('Set up my targets')).toBeNull();
   });
 
@@ -48,7 +48,7 @@ describe('setup', () => {
     await fireEvent.press(screen.getByText('Set up my targets'));
     await fireEvent.press(screen.getByLabelText('Back'));
 
-    expect(screen.queryByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.queryByText('ONE DAY AT A TIME')).toBeTruthy();
     expect(onLeave).not.toHaveBeenCalled();
   });
 

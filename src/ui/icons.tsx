@@ -106,14 +106,36 @@ export function Cog({colour, size = 16}: P) {
 }
 
 /** The Scranly mark: a fork whose tines are a bar chart. */
+/**
+ * The Scranly mark: one unbroken stroke that loops back on itself. Declared
+ * here rather than inline because the loading screen draws the same geometry.
+ */
+export const MARK_PATH =
+  'M24 23C18.5 23 14 27.5 14 33C14 38.5 18.5 43 24 43C29.5 43 32.5 37.5 35.5 33' +
+  'C38.5 28.5 41 25.5 45 25.5C49.7 25.5 53 29 53 33C53 37 49.7 40.5 45 40.5' +
+  'C41.5 40.5 39 38.5 37 35.5';
+
+/** The weight MARK_PATH is drawn at, shared with anything that animates it. */
+export const MARK_STROKE_WIDTH = 6.4;
+
+/**
+ * The length of MARK_PATH in viewBox units, measured by sampling its seven
+ * cubics. Anything that draws the mark on stroke by stroke needs it for the
+ * dash pattern; rounded up, so a round cap never peeks past the dash.
+ */
+export const MARK_LENGTH = 95;
+
 export function Mark({colour, size = 72}: P) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 160 160">
-      <Path d="M52 41a7 7 0 0114 0v39H52z" fill={colour} />
-      <Path d="M73 53a7 7 0 0114 0v27H73z" fill={colour} />
-      <Path d="M94 33a7 7 0 0114 0v47H94z" fill={colour} />
-      <Path d="M48 86a8 8 0 018-8h48a8 8 0 010 16H56a8 8 0 01-8-8z" fill={colour} />
-      <Path d="M71 92h18v31a9 9 0 01-18 0z" fill={colour} />
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Path
+        d={MARK_PATH}
+        fill="none"
+        stroke={colour}
+        strokeWidth={MARK_STROKE_WIDTH}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }

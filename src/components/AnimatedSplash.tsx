@@ -1,9 +1,20 @@
 import React, {useEffect, useRef} from 'react';
 import {AccessibilityInfo, Animated, Easing, View} from 'react-native';
+import Svg, {Path} from 'react-native-svg';
 import {scheme as activeScheme, schemes, timing} from '../theme';
 import type {SchemeName} from '../theme';
 
+import {MARK_LENGTH, MARK_PATH, MARK_STROKE_WIDTH} from '../ui/icons';
+
 import {animatedSplash as styles} from '../styles';
+
+/**
+ * strokeDashoffset is an SVG attribute rather than a transform, so the draw
+ * runs on the JS driver. React Native handles that on the New Architecture:
+ * createAnimatedPropsHook falls back to a re-render when an instance has no
+ * setNativeProps, and Fabric's own instances do have one.
+ */
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 type Props = {
   /** Called once the animation has finished, so the app can take over. */
   onFinish: () => void;
@@ -13,13 +24,18 @@ type Props = {
 
 /**
  * The animated splash. It takes over from the static boot splash that iOS and
- * Android show first, so the lime background is identical and the handover is
+ * Android show first, so the background is identical and the handover is
  * invisible.
+ *
+ * The mark draws itself on, the same motion the loading screen uses, so the
+ * two places the logo moves move the same way. It is not a fade: the stroke
+ * travels from the loop's open end to its tail while the shape springs up to
+ * size, then the name and the line rise under it.
  */
 export default function AnimatedSplash({onFinish, schemeName}: Props) {
   const palette = (schemeName ? schemes[schemeName] : activeScheme).splash;
   const markScale = useRef(new Animated.Value(0.72)).current;
-  const markOpacity = useRef(new Animated.Value(0)).current;
+  const markDraw = useRef(new Animated.Value(0)).current;
   const brandShift = useRef(new Animated.Value(12)).current;
   const brandOpacity = useRef(new Animated.Value(0)).current;
   const tagShift = useRef(new Animated.Value(12)).current;
@@ -43,7 +59,7 @@ export default function AnimatedSplash({onFinish, schemeName}: Props) {
 
       if (reduceMotion) {
         markScale.setValue(1);
-        markOpacity.setValue(1);
+        markDraw.setValue(1);
         brandShift.setValue(0);
         brandOpacity.setValue(1);
         tagShift.setValue(0);
@@ -54,11 +70,11 @@ export default function AnimatedSplash({onFinish, schemeName}: Props) {
 
       running = Animated.parallel([
         Animated.parallel([
-          Animated.timing(markOpacity, {
+          Animated.timing(markDraw, {
             toValue: 1,
             duration: timing.markIn,
             easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
+            useNativeDriver: false,
           }),
           Animated.spring(markScale, {
             toValue: 1,
@@ -127,20 +143,31 @@ export default function AnimatedSplash({onFinish, schemeName}: Props) {
         clearTimeout(handoff);
       }
     };
-  }, [brandOpacity, brandShift, markOpacity, markScale, onFinish, tagOpacity, tagShift]);
+  }, [brandOpacity, brandShift, markDraw, markScale, onFinish, tagOpacity, tagShift]);
 
   return (
     <View style={[styles.screen, {backgroundColor: palette.background}]}>
-      <Animated.Image
-        source={palette.mark}
-        resizeMode="contain"
+      <Animated.View
         accessibilityRole="image"
         accessibilityLabel="Scranly"
-        style={[
-          styles.mark,
-          {opacity: markOpacity, transform: [{scale: markScale}]},
-        ]}
-      />
+        style={[styles.mark, {transform: [{scale: markScale}]}]}>
+        <Svg width="100%" height="100%" viewBox="0 0 64 64">
+          <AnimatedPath
+            testID="splash-mark"
+            d={MARK_PATH}
+            fill="none"
+            stroke={palette.foreground}
+            strokeWidth={MARK_STROKE_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={[MARK_LENGTH, MARK_LENGTH]}
+            strokeDashoffset={markDraw.interpolate({
+              inputRange: [0, 1],
+              outputRange: [MARK_LENGTH, 0],
+            })}
+          />
+        </Svg>
+      </Animated.View>
       <Animated.Text
         style={[
           styles.brand,
@@ -155,7 +182,7 @@ export default function AnimatedSplash({onFinish, schemeName}: Props) {
           {color: palette.tag},
           {opacity: tagOpacity, transform: [{translateY: tagShift}]},
         ]}>
-        EAT. LOG. DONE.
+        ONE DAY AT A TIME
       </Animated.Text>
     </View>
   );

@@ -1,5 +1,4 @@
 import {useColorScheme} from 'react-native';
-import type {ImageSourcePropType} from 'react-native';
 
 /**
  * Scranly design tokens. Every colour in the app comes from here.
@@ -252,7 +251,6 @@ type Scheme = {
     background: string;
     foreground: string;
     tag: string;
-    mark: ImageSourcePropType;
     statusBar: 'dark-content' | 'light-content';
   };
   loading: {
@@ -260,7 +258,6 @@ type Scheme = {
     foreground: string;
     track: string;
     status: string;
-    forkBase: ImageSourcePropType;
     statusBar: 'dark-content' | 'light-content';
   };
 };
@@ -272,7 +269,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.lime,
       foreground: brand.ink900,
       tag: 'rgba(22, 40, 31, 0.62)',
-      mark: require('./assets/mark-ink.png'),
       statusBar: 'dark-content',
     },
     loading: {
@@ -280,7 +276,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.lime,
       track: 'rgba(194, 242, 77, 0.18)',
       status: '#8DA08C',
-      forkBase: require('./assets/fork-base-lime.png'),
       statusBar: 'light-content',
     },
   },
@@ -291,7 +286,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.ink900,
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
-      mark: require('./assets/mark-white.png'),
       statusBar: 'light-content',
     },
     loading: {
@@ -299,7 +293,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.white,
       track: 'rgba(255, 255, 255, 0.18)',
       status: '#94A594',
-      forkBase: require('./assets/fork-base-white.png'),
       statusBar: 'light-content',
     },
   },
@@ -310,7 +303,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.black900,
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
-      mark: require('./assets/mark-white.png'),
       statusBar: 'light-content',
     },
     loading: {
@@ -318,7 +310,6 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.white,
       track: 'rgba(255, 255, 255, 0.18)',
       status: '#9A9A9A',
-      forkBase: require('./assets/fork-base-white.png'),
       statusBar: 'light-content',
     },
   },
@@ -413,6 +404,6 @@ export const timing = {
   brandDelay: 340,
   tagDelay: 560,
   holdAfter: 260,
-  tineLoop: 1400,
-  tineStagger: 180,
+  /** One full draw-in / draw-out cycle of the mark on the loading screen. */
+  markLoop: 1400,
 } as const;

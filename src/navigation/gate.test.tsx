@@ -27,14 +27,14 @@ describe('the setup gate', () => {
   it('asks the questions when the store has nothing', async () => {
     await launch(<Root diary={memoryDiary(aLoggedWeek(new Date()))} store={memoryStore()} />);
 
-    expect(screen.getByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
   });
 
   it('opens on Today when the store has been through setup', async () => {
     await launch(<Root diary={memoryDiary(aLoggedWeek(new Date()))} store={memoryStore({profile: kyel, goal: kyelsGoal})} />);
 
     expect(screen.getByText('kcal left')).toBeTruthy();
-    expect(screen.queryByText('EAT. LOG. DONE.')).toBeNull();
+    expect(screen.queryByText('ONE DAY AT A TIME')).toBeNull();
   });
 
   it('hands the saved answers to setup, not the fixture ones', async () => {
@@ -88,7 +88,7 @@ describe('the setup gate', () => {
     await launch(<Root diary={memoryDiary(aLoggedWeek(new Date()))} store={store} />);
 
     expect(screen.getByText('kcal left')).toBeTruthy();
-    expect(screen.queryByText('EAT. LOG. DONE.')).toBeNull();
+    expect(screen.queryByText('ONE DAY AT A TIME')).toBeNull();
   });
 
   it('still lands on Today when the save fails, and says so rather than swallowing it', async () => {
@@ -123,7 +123,7 @@ describe('the setup gate', () => {
 
     await launch(<Root diary={memoryDiary(aLoggedWeek(new Date()))} store={broken} />);
 
-    expect(screen.getByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
   });
 });
 
@@ -201,7 +201,7 @@ describe('a store that answers without waiting', () => {
 
     await render(<Root diary={memoryDiary(aLoggedWeek(new Date()))} store={store} />);
 
-    expect(screen.getByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
     expect(store.read).not.toHaveBeenCalled();
   });
 

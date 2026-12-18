@@ -13,9 +13,10 @@ describe('Welcome', () => {
   it('says what the app costs before asking for anything', async () => {
     await render(<Welcome />);
     expect(screen.getByText('Scranly')).toBeTruthy();
-    expect(screen.getByText('EAT. LOG. DONE.')).toBeTruthy();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
     expect(screen.getByText('Set up my targets')).toBeTruthy();
-    expect(screen.getByText('I have an invite code')).toBeTruthy();
+    // should be placed back once we now have invite codes again
+    // expect(screen.getByText('I have an invite code')).toBeTruthy();
   });
 });
 

@@ -10,6 +10,19 @@ import {Animated} from 'react-native';
 import {act, render, screen} from '@testing-library/react-native';
 import LoadingScreen from './LoadingScreen';
 import {schemes} from '../theme';
+import {MARK_LENGTH} from '../ui/icons';
+
+/**
+ * How much of the stroke is still hidden. Animated props arrive as
+ * interpolations rather than numbers until they are read, and react-native-svg
+ * drops an offset of zero altogether — so nothing there means fully drawn.
+ */
+const hidden = (prop: unknown) =>
+  prop == null
+    ? 0
+    : typeof prop === 'number'
+      ? prop
+      : (prop as {__getValue: () => number}).__getValue();
 
 describe('LoadingScreen', () => {
   it('names itself for a screen reader with the line it is showing', async () => {
@@ -30,9 +43,20 @@ describe('LoadingScreen', () => {
     const loop = jest.spyOn(Animated, 'loop');
     await render(<LoadingScreen />);
 
-    // One for the bar, one per tine.
-    expect(loop).toHaveBeenCalledTimes(4);
+    // One for the bar, one for the mark drawing itself.
+    expect(loop).toHaveBeenCalledTimes(2);
     loop.mockRestore();
+  });
+
+  it('draws the mark on, rather than breathing a finished logo in place', async () => {
+    await render(<LoadingScreen />);
+
+    const mark = screen.getByTestId('loading-mark');
+
+    // A dash as long as the path, offset by its whole length, is what hides
+    // the stroke at the start of each cycle and lets it draw from its open end.
+    expect(mark.props.strokeDasharray).toEqual([MARK_LENGTH, MARK_LENGTH]);
+    expect(hidden(mark.props.strokeDashoffset)).toBe(MARK_LENGTH);
   });
 
   it('stops everything it started when it goes away', async () => {
@@ -49,7 +73,7 @@ describe('LoadingScreen', () => {
     });
 
     // A loop left running behind a dismissed screen is a battery leak.
-    expect(stops).toHaveLength(4);
+    expect(stops).toHaveLength(2);
     stops.forEach(stop => expect(stop).toHaveBeenCalled());
     loop.mockRestore();
   });
