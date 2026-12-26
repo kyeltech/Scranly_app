@@ -33,7 +33,7 @@ jobs:
           cache: yarn
 
       # Gradle needs a JDK; Maestro needs 17 or newer. One install serves both.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
