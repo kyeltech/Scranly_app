@@ -61,6 +61,9 @@ appId: com.scranly
 # which read as the save doing nothing.
 - tapOn: "Save this portion"
 - assertVisible: "Week"
+# Macros are whole grams. 450 g of this one is 34.68 g of protein, and the
+# screen once printed every decimal of it.
+- assertVisible: "35 / .*g"
 - scrollUntilVisible:
     element:
       text: "Mature Cheddar"
