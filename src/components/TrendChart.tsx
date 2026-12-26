@@ -35,7 +35,10 @@ export default function TrendChart({
   const lo = Math.floor(Math.min(...values, paceTo) * 2) / 2 - 0.4;
   const hi = Math.ceil(Math.max(...values, paceFrom) * 2) / 2 + 0.2;
 
-  const x = (i: number) => left + ((right - left) * i) / (readings.length - 1);
+  // At least one step wide: on the first weigh-in there is no span to divide
+  // by, and the dot and the pace line were drawn at NaN, which is nowhere.
+  const steps = Math.max(readings.length - 1, 1);
+  const x = (i: number) => left + ((right - left) * i) / steps;
   const y = (kg: number) => bottom - ((bottom - top) * (kg - lo)) / (hi - lo);
 
   const averages = readings
@@ -68,7 +71,7 @@ export default function TrendChart({
       <Line
         x1={x(0)}
         y1={y(paceFrom)}
-        x2={x(readings.length - 1)}
+        x2={x(steps)}
         y2={y(paceTo)}
         stroke={t.status.under}
         strokeWidth={2}

@@ -7,6 +7,11 @@ scanner; @react-native-ml-kit/text-recognition 2.0.0 for the label. The plate is
 deferred — it is the only reader with a running cost, and deferring it costs
 nothing.
 
+**Correction, 26 December 2026:** the camera's built-in barcode scanner is iOS only. The table
+below says barcode "comes free" with vision-camera; on Android it does not, and asking for it
+crashed the scanner. That is now its own question, in
+[ADR-0013](0013-barcodes-on-android.md).
+
 **react-native-nitro-ocr was tried first and abandoned.** It installs as a
 pre-release and does not compile:
 

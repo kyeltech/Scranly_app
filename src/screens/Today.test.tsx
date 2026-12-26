@@ -1,4 +1,5 @@
 import React from 'react';
+import {StyleSheet} from 'react-native';
 import {fireEvent, render, screen, within} from '@testing-library/react-native';
 import Today from './Today';
 import {aNormalDay, anOverBudgetDay, aFreshDay} from '../fixtures/days';
@@ -30,6 +31,37 @@ describe('Today', () => {
     expect(screen.getByText('1,830')).toBeTruthy();
     expect(screen.getByText('kcal to spend')).toBeTruthy();
     expect(screen.getByText('Nothing logged yet')).toBeTruthy();
+  });
+
+  // A scanned portion is a share of a pack, so its macros arrive as fractions:
+  // 45 g of a 416 kcal cheddar is 11.417788461538462 g of protein.
+  it('shows macros in whole grams, however long the number behind them is', async () => {
+    const scanned = {
+      ...aNormalDay,
+      macros: aNormalDay.macros.map(macro =>
+        macro.key === 'protein'
+          ? {...macro, eatenG: 11.417788461538462, targetG: 146}
+          : macro,
+      ),
+    };
+    await render(<Today day={scanned} />);
+
+    expect(screen.getByText('11 / 146g')).toBeTruthy();
+  });
+
+  it('does not call a macro over while the number shown is on target', async () => {
+    const onTarget = {
+      ...aNormalDay,
+      macros: aNormalDay.macros.map(macro =>
+        macro.key === 'protein' ? {...macro, eatenG: 146.3, targetG: 146} : macro,
+      ),
+    };
+    await render(<Today day={onTarget} />);
+    const colourOf = (text: string) =>
+      StyleSheet.flatten(screen.getByText(text).props.style).color;
+
+    // Carbs are well under on this day, so theirs is the ordinary colour.
+    expect(colourOf('146 / 146g')).toBe(colourOf('142 / 188g'));
   });
 
   it('reaches Weight and Settings from the header, since there is no tab bar', async () => {

@@ -2,13 +2,15 @@
   "name": "Scranly",
   "version": "0.0.1",
   "private": true,
+  "packageManager": "yarn@1.22.22",
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "ios:install": "cd ios && pod install && cd ..",
+    "e2e": "sh scripts/e2e.sh",
     "kill-metro": "lsof -ti tcp:8081 | xargs kill -9 2>/dev/null || true",
     "lint": "eslint .",
-    "mobile:android": "\"$ANDROID_HOME/emulator/emulator\" -avd Pixel_10",
+    "mobile:android": "\"$ANDROID_HOME/emulator/emulator\" -avd Pixel_9_Pro",
     "mobile:ios": "xcrun simctl boot \"iPhone 17\" 2>/dev/null; open -a Simulator",
     "start": "react-native start",
     "test": "jest"

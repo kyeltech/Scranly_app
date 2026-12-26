@@ -1,7 +1,10 @@
 # The path that matters: open the app, log two foods, get back to the ring.
 appId: com.scranly
 ---
-- launchApp
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
 - runFlow:
     when:
       visible: "Set up my targets"
@@ -16,12 +19,21 @@ appId: com.scranly
 - assertVisible: "Log food"
 - tapOn: "Log food"
 
+# Still the Add food header — this one did not change. The Today screen's
+# equivalent is now "Week".
 - assertVisible: "EATEN THIS WEEK"
-- tapOn: "Porridge oats"
+
+# The + picks a food; its name opens the food's own page, which is the way in
+# that meals.yaml takes. Pick two, and add them in one go.
+- tapOn: "Add Porridge oats"
 - assertVisible: "Add 1 item"
-- tapOn: "Semi-skimmed milk"
+- tapOn: "Add Semi-skimmed milk"
 - assertVisible: "Add 2 items"
 - assertVisible: "250 kcal"
 - tapOn: "Add 2 items"
 
+# Two foods in, so the ring counts down rather than showing the whole budget.
 - assertVisible: "kcal left"
+- scrollUntilVisible:
+    element:
+      text: "Semi-skimmed milk"

@@ -35,6 +35,9 @@ original reasoning stays readable, because why it was right then is part of why 
   `.githooks/commit-msg` hook refuses them; a fresh clone turns it on with
   `git config core.hooksPath .githooks`. This cost a history rewrite and a force-push over master
   once already, to take one line out of one September commit.
+- **The end-to-end suite runs before a push.** `.githooks/pre-push` refuses a branch whose
+  Maestro run is missing or belongs to an older commit. `yarn e2e` runs the flows against the
+  attached device and writes the receipt it reads. Same `core.hooksPath` switch as above.
 - **Light and dark, happy and unhappy.** Both themes, and the path where the read fails or the form
   is empty, not only the one where it works.
 - Follow the design unless Kyel has said otherwise. The approved boards are the fixtures in
@@ -49,7 +52,7 @@ original reasoning stays readable, because why it was right then is part of why 
 | Typeface | Archivo, bundled and linked into both native projects |
 | Vector drawing | `react-native-svg` (the ring, the trend chart, every icon) |
 | Unit tests | Jest + `@testing-library/react-native` |
-| End-to-end | Maestro, run on the Mac — a cloud session has no simulator. Flows in `.maestro/` |
+| End-to-end | Maestro, against the **Android emulator** — Maestro does not drive physical iOS devices and this app cannot run on an iOS simulator. Flows in `.maestro/` |
 | Navigation | React Navigation, native stack, no tab bar — `docs/adr/0002-navigation.md` |
 | Camera | `react-native-vision-camera`. One screen, three readers — `docs/adr/0003` |
 | Reading a label | `@react-native-ml-kit/text-recognition`, on device. Parsing is in `src/readers/label.ts` and owes nothing to the OCR library |
@@ -86,14 +89,34 @@ original reasoning stays readable, because why it was right then is part of why 
   slice, so CocoaPods writes `EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64` into
   `Pods-Scranly.debug.xcconfig` and an Apple-silicon simulator has nothing to run. **Build to a
   device from Xcode.** This is why there are no simulators in the scheme list; nothing is broken.
+- **The Maestro suite therefore runs on Android.** Maestro's own README says physical iOS devices
+  are not supported, and the line above rules out the simulator — so there is no iOS target for a
+  flow, on a desk or in CI. The emulator runs the same JavaScript, navigation and stores, and the
+  app id is `com.scranly` on both. It proves nothing iOS-native: the boot splash, the camera and
+  the share sheet stay a device walk. Nor does it read a barcode: vision-camera's reader is iOS
+  only, so on Android the scanner shows its drawn stand-in
+  (`docs/adr/0013-barcodes-on-android.md`, open).
 
 ## Where things run
 
-`jest`, `tsc` and `eslint` run anywhere. The app and the Maestro suite need real hardware (see
-above), so they run from the Mac only — a cloud session cannot verify them, and should say so
-rather than implying a flow was walked.
+`jest`, `tsc` and `eslint` run anywhere. The iOS app needs real hardware (see above), so it is
+built and walked from the Mac only — a cloud session cannot verify it, and should say so rather
+than implying a screen was seen.
+
+The Maestro suite needs an Android emulator, which is why `.github/workflows/e2e.yml` runs on a
+hosted ubuntu runner: emulators need KVM, which GitHub's Linux runners have and their macOS
+runners do not. Locally `yarn e2e` does the whole thing on the `Pixel_9_Pro` AVD — boots it
+if it is not running, builds, installs and runs the flows.
+
+Both build a **release** APK. A debug APK loads its JavaScript from Metro, so a flow run against
+one tests whatever Metro is serving rather than what is checked out. Release carries its own
+bundle, and `release` is signed with the debug keystore here, so it needs no secrets.
 
 ## Commands
+
+Yarn 1 classic, pinned by `packageManager` in `package.json` — the lockfile is v1 and Yarn 4
+cannot read it. Corepack picks the pinned version up on its own; without the pin it reaches for
+the newest Yarn and every `yarn` command in this repo fails on the lockfile.
 
 ```sh
 npm test              # jest
@@ -101,5 +124,6 @@ npm run lint          # eslint
 npx tsc --noEmit      # typecheck
 npm run ios:install   # cd ios && pod install — after any native dependency
 npm run ios           # needs Xcode; a device, not a simulator
-maestro test .maestro # end-to-end, on the Mac, against a running app
+maestro test .maestro # end-to-end, against a running Android emulator
+yarn e2e              # the same suite, recording a pass for this commit (the pre-push gate)
 ```

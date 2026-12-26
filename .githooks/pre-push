@@ -1,0 +1,41 @@
+#!/bin/sh
+# The end-to-end suite has to have passed for what is being pushed.
+#
+# Eight Maestro flows sat in this repository with nothing running them, so a
+# label could change and a tapOn go stale without anyone finding out until a
+# release.
+#
+# `yarn e2e` runs them against an Android emulator — the only target there is,
+# see AGENTS.md — and writes .maestro/.passed with the commit it passed for.
+# This refuses the push when that receipt is missing, or belongs to an older
+# commit.
+#
+# Enabled by `git config core.hooksPath .githooks`, same as commit-msg.
+# A genuine emergency goes round it with `git push --no-verify`, which is a
+# deliberate act and leaves a trace in the reflog.
+
+RECEIPT=.maestro/.passed
+head=$(git rev-parse HEAD)
+
+if [ ! -f "$RECEIPT" ]; then
+  echo "pre-push: the end-to-end suite has not been run." >&2
+  echo "" >&2
+  echo "  yarn e2e        # against a running Android emulator" >&2
+  echo "" >&2
+  echo "Pushing without it: git push --no-verify" >&2
+  exit 1
+fi
+
+passed=$(cut -d' ' -f1 < "$RECEIPT")
+
+if [ "$passed" != "$head" ]; then
+  echo "pre-push: the end-to-end suite last passed for $(echo "$passed" | cut -c1-7)," >&2
+  echo "          and you are pushing $(echo "$head" | cut -c1-7)." >&2
+  echo "" >&2
+  echo "  yarn e2e        # run them again against what you are pushing" >&2
+  echo "" >&2
+  echo "Pushing without it: git push --no-verify" >&2
+  exit 1
+fi
+
+exit 0
