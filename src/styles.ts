@@ -792,6 +792,8 @@ export const sheet = StyleSheet.create({
    */
   tall: {height: '74%'},
   grab: {width: 38, height: 4, borderRadius: 99, alignSelf: 'center', marginBottom: 16},
+  /** Takes the sheet's place in the column, so the panel still sits at the bottom. */
+  lift: {marginTop: 'auto'},
 });
 
 /* ---- src/components/subjects.tsx ---- */

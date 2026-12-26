@@ -88,3 +88,10 @@ package-lock.json
 # Build logs from command-line xcodebuild runs
 build.log
 metro.log
+
+# The end-to-end receipt: which commit the Maestro suite last passed for.
+# Local by definition — it says what ran on this machine, against this device.
+.maestro/.passed
+
+# Maestro's screenshots and command log from the last run
+.maestro/debug/

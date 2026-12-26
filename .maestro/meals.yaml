@@ -2,7 +2,10 @@
 # dinner. Everything used to land at lunch whatever you tapped.
 appId: com.scranly
 ---
-- launchApp
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
 - runFlow:
     when:
       visible: "Set up my targets"
@@ -23,7 +26,7 @@ appId: com.scranly
 - tapOn: "Add to Dinner"
 - assertVisible: "Add to Dinner"
 - tapOn: "Porridge oats"
-- tapOn: "Add 1 item"
+- tapOn: "Add to.*"
 
 # Back on Today, with it under Dinner rather than Lunch.
 - assertVisible: "Porridge oats"

@@ -14,7 +14,10 @@
 # second half of this flow is skipped while that constant is empty.
 appId: com.scranly
 ---
-- launchApp
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
 - runFlow:
     when:
       visible: "Set up my targets"
@@ -25,19 +28,23 @@ appId: com.scranly
       - tapOn: "See my targets"
       - tapOn: "Start logging"
 
-- assertVisible: "EATEN THIS WEEK"
-- tapOn:
-    id: "Settings"
+- assertVisible: "Week"
+- tapOn: "Settings"
 
-# The version row used to be a dead end. It is now the way back to the sheet —
-# and its value is the only automatable proof that the native version module
-# reached JS: a dash there means AppVersion.swift is not in the target.
-- assertVisible: "What’s new"
-- assertVisible: "[0-9]+\\.[0-9]+ \\([0-9]+\\)"
+# The version row used to be a dead end. It is now the way back to the sheet.
+#
+# Its value is not asserted: the version comes from AppVersion.swift, which has
+# no Android half, so the row reads "—" here. That it shows a build on an
+# iPhone is a device walk.
+- scrollUntilVisible:
+    element:
+      text: "What’s new"
 - tapOn: "What’s new"
-- assertVisible: "WHAT’S NEW"
+# Told by its button. The heading differs from the row behind it only by case,
+# and Maestro does not look at case.
+- assertVisible: "Got it"
 - tapOn: "Got it"
-- assertNotVisible: "WHAT’S NEW"
+- assertNotVisible: "Got it"
 
 # The one ask in the app, and the only screen that collects words. Absent until
 # there is an endpoint, so the whole walk is conditional on the row being there.
@@ -52,6 +59,5 @@ appId: com.scranly
       - tapOn: "Saved meals"
       - assertVisible: "Send"
       # Stop there: pressing it would post real feedback from a test run.
-      - tapOn:
-          id: "Back"
-      - assertVisible: "SCRANLY"
+      - tapOn: "Back"
+      - assertVisible: "What’s new"

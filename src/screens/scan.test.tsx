@@ -4,6 +4,7 @@ import {fireEvent, render, screen} from '@testing-library/react-native';
 import Scan from './Scan';
 import ScalePhoto from './ScalePhoto';
 import PortionEdit from './PortionEdit';
+import {matchedProduct} from '../fixtures/scan';
 
 /** The reader's own delay, which the screen fakes with a timer. */
 const settle = async (ms = 3000) => {
@@ -97,6 +98,32 @@ describe('Scan — barcode', () => {
 
     await fireEvent.press(screen.getByText('Weigh it — enter grams'));
     expect(onWeigh).toHaveBeenCalled();
+  });
+
+  it('sends the scanned product to the scales with it', async () => {
+    // Without this the portion screen falls back to the food it was drawn
+    // with, and labels and counts a scanned pot as grilled chicken.
+    const onWeigh = jest.fn();
+    await render(<Scan stage="serving" onWeighPortion={onWeigh} />);
+
+    await fireEvent.press(screen.getByText('Weigh it — enter grams'));
+
+    expect(onWeigh).toHaveBeenCalledWith(
+      expect.objectContaining({name: matchedProduct.name, kcal: matchedProduct.kcal}),
+      expect.any(String),
+    );
+  });
+
+  it('sends the meal to the scales too, so the portion lands in the right one', async () => {
+    // Scan from the Snack section and it is a snack, same as Add food. The
+    // weighed portion is logged from the portion screen, so the meal has to
+    // survive the trip or it falls back to the clock.
+    const onWeigh = jest.fn();
+    await render(<Scan stage="serving" meal="snack" onWeighPortion={onWeigh} />);
+
+    await fireEvent.press(screen.getByText('Weigh it — enter grams'));
+
+    expect(onWeigh).toHaveBeenCalledWith(expect.anything(), 'snack');
   });
 });
 

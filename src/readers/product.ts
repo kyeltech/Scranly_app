@@ -78,6 +78,42 @@ export function servingsFor(product: Product): Serving[] {
 }
 
 /**
+ * An amount somebody weighed, as a serving. The pack's own servings are fixed
+ * rows; this is the one the scales produce, so the diary can log a portion
+ * that no label lists. Energy comes off the per-100 g figure, which is what
+ * Open Food Facts states.
+ */
+export function weighed(product: Product, grams: number): Serving {
+  return {
+    id: 'weighed',
+    label: `${grams} g`,
+    grams,
+    kcal: Math.round((product.kcal * grams) / 100),
+  };
+}
+
+/** The ladder shown when nothing has been read off a pack. */
+const ROUND_LADDER = [100, 125, 150, 175, 200];
+
+/**
+ * The amounts offered as one-tap chips on the portion screen.
+ *
+ * With a pack serving to go on, the ladder is built from it — one, two and
+ * three servings — plus per 100 g, which is the figure every label quotes.
+ * Three 150 g pots is 450 g, which is one tap rather than the sixty presses
+ * of a five-gram stepper that this came from. With nothing read, the chips
+ * fall back to round numbers.
+ */
+export function presetsFor(product?: Product): number[] {
+  const grams = product?.serving?.grams;
+  if (grams === undefined || grams <= 0) {
+    return ROUND_LADDER;
+  }
+  const fromPack = [grams, grams * 2, grams * 3];
+  return [...new Set([...fromPack, 100])].sort((a, b) => a - b);
+}
+
+/**
  * A serving's macros, scaled from the product's per-100 g figures by how much
  * energy the serving carries. At per 100 g the scale is one and the macros are
  * the product's own; a smaller serving is a smaller share of all three.

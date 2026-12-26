@@ -22,6 +22,8 @@ import Scan from '../screens/Scan';
 import ScalePhoto from '../screens/ScalePhoto';
 import DayPicker from '../screens/DayPicker';
 import PortionEdit from '../screens/PortionEdit';
+import {fromProduct, weighed} from '../readers/product';
+import type {Product} from '../readers/product';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -90,7 +92,7 @@ export type RootParams = {
    * param no caller passes is a dead end dressed as a feature.
    */
   Scan: {mode?: Mode; meal?: MealName} | undefined;
-  Portion: undefined;
+  Portion: {product?: Product; meal?: MealName} | undefined;
   DayPicker: undefined;
   WeighIn: undefined;
   ScalePhoto: undefined;
@@ -699,7 +701,9 @@ export default function Root({
               onCreateFromLabel={reading =>
                 navigation.navigate('CreateFood', {reading})
               }
-              onWeighPortion={() => navigation.navigate('Portion')}
+              onWeighPortion={(product, weighMeal) =>
+                navigation.navigate('Portion', {product, meal: weighMeal})
+              }
               onTypeItIn={() => navigation.navigate('CreateFood')}
             />
           )}
@@ -727,8 +731,27 @@ export default function Root({
         </Stack.Screen>
 
         <Stack.Screen name="Portion" options={{presentation: 'fullScreenModal'}}>
-          {({navigation}: Props<'Portion'>) => (
-            <PortionEdit onClose={navigation.goBack} onSave={navigation.goBack} />
+          {({navigation, route}: Props<'Portion'>) => (
+            <PortionEdit
+              product={route.params?.product}
+              onClose={navigation.goBack}
+              onSave={grams => {
+                const weighedProduct = route.params?.product;
+                if (weighedProduct === undefined) {
+                  // The plate path: nothing was scanned, so there is nothing
+                  // to log. Correcting the number is all this screen can do.
+                  navigation.goBack();
+                  return;
+                }
+                log(
+                  [fromProduct(weighedProduct, weighed(weighedProduct, grams))],
+                  route.params?.meal ?? guessedMeal,
+                );
+                // Back to Today, where the portion now is — not to the
+                // scanner, which would read as though nothing had happened.
+                navigation.navigate('Today');
+              }}
+            />
           )}
         </Stack.Screen>
 

@@ -198,8 +198,11 @@ export default function Today({
 
         <View style={styles.macros}>
           {day.macros.map(macro => {
-            const filled = Math.min(macro.eatenG / macro.targetG, 1);
-            const past = macro.eatenG > macro.targetG;
+            // Rounded here, not in the diary: a scanned portion's macros are
+            // fractions, and the total should add up the true ones.
+            const eaten = Math.round(macro.eatenG);
+            const filled = Math.min(eaten / macro.targetG, 1);
+            const past = eaten > macro.targetG;
             return (
               <View key={macro.key} style={styles.macro}>
                 <Text style={[type_.label, {color: t.textMuted}]}>{macro.label}</Text>
@@ -209,7 +212,7 @@ export default function Today({
                     styles.macroValue,
                     {color: past ? t.status.over : t.text},
                   ]}>
-                  {macro.eatenG}
+                  {eaten}
                   <Text style={[type_.caption, {color: t.textMuted}]}>
                     {` / ${macro.targetG}g`}
                   </Text>

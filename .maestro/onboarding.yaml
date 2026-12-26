@@ -4,6 +4,8 @@ appId: com.scranly
 ---
 - launchApp:
     clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
 - assertVisible: "Scranly"
 - assertVisible: "Set up my targets"
 - tapOn: "Set up my targets"
@@ -28,5 +30,8 @@ appId: com.scranly
 - assertVisible: "1,815"
 - tapOn: "Start logging"
 
-- assertVisible: "642"
-- assertVisible: "kcal left"
+# 1,815 is the whole budget, because nothing has been logged yet. This read
+# 642 while Today came from a fixture that hardcoded a 1,830 target — see
+# the comment in src/navigation/Root.test.tsx.
+- assertVisible: "1,815"
+- assertVisible: "kcal to spend"

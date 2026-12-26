@@ -1,8 +1,8 @@
 # Opening the scanner from Add food, and getting back.
 #
 # What this can cover: the entry into the scanner (the barcode button on Add
-# food) and the way out. On a runner without a camera the drawn stand-in walks
-# itself to a found product (the Mature Cheddar fixture), which is what is
+# food) and the way out. Android has no barcode reader, camera or not, so the
+# drawn stand-in walks itself to a found product (the Mature Cheddar fixture), which is what is
 # asserted here.
 #
 # What this CANNOT cover: the real lookup. Found-from-Open-Food-Facts, and every
@@ -14,7 +14,10 @@
 # src/domain/failure.test.ts. The live path has no other automatable home.
 appId: com.scranly
 ---
-- launchApp
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
 - runFlow:
     when:
       visible: "Set up my targets"
@@ -30,13 +33,14 @@ appId: com.scranly
 - tapOn: "Log food"
 - assertVisible: "EATEN THIS WEEK"
 
-# The scanner opens; the stand-in walks itself to a match on a camera-less run.
+# The scanner opens; the stand-in walks itself to a match on Android.
 # (The stand-in shows the fixture product and its pack servings, not the live
 # lookup's per-100 g model — see the file header.)
 - tapOn: "Scan a barcode"
-- assertVisible: "Mature Cheddar"
+- extendedWaitUntil:
+    visible: "Mature Cheddar"
+    timeout: 20000
 
 # And back out.
-- tapOn:
-    id: "Close"
+- tapOn: "Close"
 - assertVisible: "EATEN THIS WEEK"
