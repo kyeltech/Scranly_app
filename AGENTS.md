@@ -94,7 +94,8 @@ original reasoning stays readable, because why it was right then is part of why 
   flow, on a desk or in CI. The emulator runs the same JavaScript, navigation and stores, and the
   app id is `com.scranly` on both. It proves nothing iOS-native: the boot splash, the camera and
   the share sheet stay a device walk. Nor does it read a barcode: vision-camera's reader is iOS
-  only, so on Android the scanner shows its drawn stand-in.
+  only, so on Android the scanner shows its drawn stand-in
+  (`docs/adr/0013-barcodes-on-android.md`, open).
 
 ## Where things run
 
@@ -104,8 +105,8 @@ than implying a screen was seen.
 
 The Maestro suite needs an Android emulator, which is why `.github/workflows/e2e.yml` runs on a
 hosted ubuntu runner: emulators need KVM, which GitHub's Linux runners have and their macOS
-runners do not. Locally `yarn e2e` does the whole thing — boots an AVD if none is running,
-builds, installs and runs the flows.
+runners do not. Locally `yarn e2e` does the whole thing on the `Pixel_9_Pro` AVD — boots it
+if it is not running, builds, installs and runs the flows.
 
 Both build a **release** APK. A debug APK loads its JavaScript from Metro, so a flow run against
 one tests whatever Metro is serving rather than what is checked out. Release carries its own

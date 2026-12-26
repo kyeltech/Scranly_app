@@ -44,12 +44,15 @@ appId: com.scranly
 - tapOn: "Create a food"
 - tapOn: "Mum’s jollof rice"
 - inputText: "UAT test food"
+# Said here, so a keyboard that swallows the name fails on the name.
+- assertVisible: "UAT test food"
 - hideKeyboard
 - scrollUntilVisible:
     element:
       text: "418"
 - tapOn: "418"
 - inputText: "100"
+- assertVisible: "100"
 - hideKeyboard
 - tapOn: "Save food"
 - assertVisible: "Week"

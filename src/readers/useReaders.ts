@@ -188,7 +188,8 @@ export const hasLabelReader = visionCamera !== undefined && ocr !== undefined;
  * reason as the label: vision-camera's object output is iOS only, and its
  * Android half throws when asked for one. Asking anyway took the whole scanner
  * down on a phone whose camera was fine. Reading barcodes on Android needs a
- * library this app does not have, which is a decision and not a default.
+ * library this app does not have, which is a decision and not a default —
+ * docs/adr/0013-barcodes-on-android.md.
  */
 export const hasBarcodeReader = visionCamera !== undefined && Platform.OS === 'ios';
 

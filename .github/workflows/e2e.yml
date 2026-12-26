@@ -68,11 +68,13 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          # The app's own AVD is a Pixel; match it so screen-size-dependent
-          # taps behave the same as they do on a desk.
+          # Not the desk's Pixel 9 Pro: this profile is one the runner's SDK
+          # tools are sure to have. The two screens differ, which is worth
+          # remembering if something passes on one and not the other.
           profile: pixel_6
           disable-animations: true
           script: |
+            adb shell settings put secure stylus_handwriting_enabled 0
             adb install -r android/app/build/outputs/apk/release/app-release.apk
             maestro test .maestro
 

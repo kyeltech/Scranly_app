@@ -25,7 +25,8 @@ set -e
 
 RECEIPT=.maestro/.passed
 APP_ID=com.scranly
-AVD=Pixel_10
+# The emulator, by name. E2E_AVD=Other_Name yarn e2e runs on another one.
+AVD=${E2E_AVD:-Pixel_9_Pro}
 APK=android/app/build/outputs/apk/release/app-release.apk
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}
 
@@ -42,36 +43,52 @@ if [ ! -x "$ADB" ] && ! command -v adb >/dev/null 2>&1; then
   exit 1
 fi
 
-running() { "$ADB" devices | sed '1d' | grep -c 'device$'; }
+# ---- the emulator, by name ---------------------------------------------------
+# By name, not whichever happens to be running. This used to take the first one
+# it found and say nothing, so nobody could tell which phone a pass was for.
+# Only ever an emulator, too: a phone plugged in for something else must not be
+# the one whose app gets wiped.
+find_avd() {
+  for s in $("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1}'); do
+    name=$("$ADB" -s "$s" emu avd name 2>/dev/null | head -1 | tr -d '\r')
+    if [ "$name" = "$AVD" ]; then
+      echo "$s"
+      return 0
+    fi
+  done
+  return 0
+}
 
-# ---- an emulator, if there is not one already -------------------------------
-if [ "$(running)" -eq 0 ]; then
+SERIAL=$(find_avd)
+
+if [ -z "$SERIAL" ]; then
   EMULATOR="$SDK/emulator/emulator"
   if [ ! -x "$EMULATOR" ]; then
-    echo "e2e: no device running and no emulator at $EMULATOR." >&2
+    echo "e2e: no emulator at $EMULATOR. Set ANDROID_HOME." >&2
     exit 1
   fi
 
-  # The AVD the repo expects, or the first one there is.
   if ! "$EMULATOR" -list-avds | grep -qx "$AVD"; then
-    AVD=$("$EMULATOR" -list-avds | head -1)
-  fi
-  if [ -z "$AVD" ]; then
-    echo "e2e: no AVD exists. Make one in Android Studio's Device Manager." >&2
+    echo "e2e: there is no emulator called $AVD. There is:" >&2
+    "$EMULATOR" -list-avds | sed 's/^/       /' >&2
+    echo "     Make it in Android Studio: Device Manager, +, Create Virtual Device." >&2
+    echo "     Or use one of those: E2E_AVD=<name> yarn e2e" >&2
     exit 1
   fi
 
   echo "e2e: booting $AVD"
   # Detached, and left running afterwards: the next run starts in seconds.
-  # No -no-snapshot-save: letting the AVD keep its state means the next run
-  # restores in seconds instead of cold-booting and recompiling everything.
+  # It keeps its state too, so that run restores instead of cold-booting.
   "$EMULATOR" -avd "$AVD" -no-boot-anim >/dev/null 2>&1 &
 
-  "$ADB" wait-for-device
-  # wait-for-device returns when adb can see it, which is well before Android
-  # is up. Android itself says when it has finished.
+  # adb sees it well before Android is up. Android itself says when it is.
   waited=0
-  while [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; do
+  while :; do
+    [ -n "$SERIAL" ] || SERIAL=$(find_avd)
+    if [ -n "$SERIAL" ] &&
+      [ "$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+      break
+    fi
     waited=$((waited + 2))
     if [ "$waited" -gt 300 ]; then
       echo "e2e: $AVD did not finish booting in five minutes." >&2
@@ -79,22 +96,19 @@ if [ "$(running)" -eq 0 ]; then
     fi
     sleep 2
   done
-  # sys.boot_completed goes true well before the device is usable. After a
-  # cold boot Play Services compiles itself in the background — a run here
-  # logged 196 dex-compilation passes and a package-manager call that took
-  # 19 seconds — and anything started into that loses.
-  "$ADB" shell 'while [ "$(getprop init.svc.bootanim)" != "stopped" ]; do sleep 1; done'
-  echo "e2e: $AVD is up"
+  # sys.boot_completed goes true well before the device is usable: after a cold
+  # boot Play Services compiles itself in the background for a while.
+  "$ADB" -s "$SERIAL" shell 'while [ "$(getprop init.svc.bootanim)" != "stopped" ]; do sleep 1; done'
 fi
 
-# ---- which one ---------------------------------------------------------------
-# Named, so a phone plugged in for something else is never the one that gets
-# wiped. adb reads ANDROID_SERIAL; Maestro is told below.
-devices=$("$ADB" devices | sed '1d' | awk '$2 == "device" {print $1}')
-SERIAL=$(echo "$devices" | grep '^emulator-' | head -1 || true)
-[ -n "$SERIAL" ] || SERIAL=$(echo "$devices" | head -1)
+# adb reads this; Maestro is told below.
 export ANDROID_SERIAL="$SERIAL"
-echo "e2e: using $SERIAL"
+echo "e2e: using $AVD ($SERIAL)"
+
+# Gboard shows a stylus tutorial the first time a text field is tapped, over
+# the field, and swallows whatever is typed next. A food was saved with no name
+# that way, and the flow failed two steps later looking like the app's fault.
+"$ADB" shell settings put secure stylus_handwriting_enabled 0 || true
 
 # A receipt names a commit, so it can only speak for what that commit holds.
 # Said now rather than after the flows have run.
