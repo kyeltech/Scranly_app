@@ -1,6 +1,7 @@
-# The three checks that run anywhere, and a dependency audit beside them. The app and the Maestro suite need real
-# hardware — ML Kit ships no arm64-simulator slice, so there is no simulator to
-# run them on, in CI or anywhere else — and stay on the Mac. See AGENTS.md.
+# The three checks that run anywhere, and a dependency audit beside them. The
+# Maestro flows run on an Android emulator in e2e.yml. The iOS app needs real
+# hardware — ML Kit ships no arm64-simulator slice — and stays on the Mac. See
+# AGENTS.md.
 name: checks
 
 on:
