@@ -26,6 +26,9 @@ updates:
       # these two move together and by hand. See AGENTS.md.
       - dependency-name: react-native-nitro-modules
       - dependency-name: react-native-mmkv
+      # The camera is built on Nitro too. 5.2.5 needs Nitro 0.37.2 and does not
+      # compile against the 0.37.0 pinned here, so it moves with them.
+      - dependency-name: react-native-vision-camera
 
   # The actions the workflow itself uses.
   - package-ecosystem: github-actions
