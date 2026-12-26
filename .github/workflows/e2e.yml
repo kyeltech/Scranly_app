@@ -1,0 +1,87 @@
+# The Maestro suite, on an Android emulator.
+#
+# WHY ANDROID, when the app ships on iOS first: Maestro does not drive
+# physical iOS devices (its README: "Physical iOS devices are not yet
+# supported"), and this app cannot run on an iOS simulator — ML Kit ships no
+# arm64-simulator slice, so CocoaPods sets EXCLUDED_ARCHS for the simulator
+# SDK (AGENTS.md). There is therefore no iOS target for these flows, in CI or
+# on anyone's desk. The emulator runs the same JavaScript, navigation and
+# stores; it proves nothing iOS-native, which stays a device walk.
+#
+# This is why it is a hosted ubuntu runner and not a Mac: an Android emulator
+# needs KVM, which GitHub's Linux runners have and their macOS runners do not.
+name: end-to-end
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  maestro:
+    runs-on: ubuntu-latest
+    # A full emulator boot plus eight flows is minutes; two runs on one branch
+    # would only race each other.
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+
+      # Gradle needs a JDK; Maestro needs 17 or newer. One install serves both.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install
+        run: yarn install --frozen-lockfile
+
+      # Release, not debug: a debug APK loads its JavaScript from Metro, so a
+      # flow run against one tests whatever Metro is serving — or a red screen
+      # if nothing is. A release APK carries its own bundle. `release` is
+      # signed with the debug keystore in this repo, so it needs no secrets.
+      - name: Build the release APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # Hardware acceleration. Without it the emulator boots in software and
+      # the flows time out rather than fail honestly.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Maestro
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          # The app's own AVD is a Pixel; match it so screen-size-dependent
+          # taps behave the same as they do on a desk.
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            maestro test .maestro
+
+      # The flow output names the failing step and keeps the screenshot it
+      # failed on, which is most of the debugging.
+      - name: Keep the output when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-output
+          path: ~/.maestro/tests/
+          if-no-files-found: ignore

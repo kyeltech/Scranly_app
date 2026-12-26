@@ -1,0 +1,70 @@
+# Weighing a scanned product, and typing the amount.
+#
+# The bug this covers: the portion screen was rendered with no product at all,
+# so every scan — whatever was in front of the camera — was headed "Chicken
+# thigh, grilled" and counted at the chicken's calories. The assertion that
+# matters is the one that says the scanned product's name is on that screen.
+#
+# It also covers the way out of the five-gram stepper: tapping the number opens
+# a keyboard, so a large portion is typed rather than tapped sixty times.
+#
+# What this CANNOT cover: a real barcode. Android has no barcode reader, so the drawn
+# stand-in walks itself to the Mature Cheddar fixture, which is the product
+# asserted here. The live Open Food Facts path has no automatable home — see
+# the header of scan.yaml.
+appId: com.scranly
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Set up my targets"
+    commands:
+      - tapOn: "Set up my targets"
+      - tapOn: "Continue"
+      - tapOn: "Continue"
+      - tapOn: "See my targets"
+      - tapOn: "Start logging"
+
+- assertVisible: "Log food"
+- tapOn: "Log food"
+- tapOn: "Scan a barcode"
+- extendedWaitUntil:
+    visible: "Mature Cheddar"
+    timeout: 20000
+
+# Through the serving sheet to the scales.
+- tapOn: "Change the serving"
+- assertVisible: "Weigh it — enter grams"
+- tapOn: "Weigh it — enter grams"
+
+# The scanned product is what the screen is about — not the food it was drawn
+# with. This is the regression that sent a friend a yoghurt called chicken.
+- assertVisible: "Mature Cheddar"
+- assertNotVisible: "Chicken thigh, grilled"
+
+# The unit tabs are controls, not a label.
+- tapOn: "Ounces"
+- assertVisible: "oz"
+- tapOn: "Grams"
+
+# The number itself is a way in to the keyboard.
+- tapOn: "Edit amount"
+- eraseText: 10
+- inputText: "450"
+- hideKeyboard
+- assertVisible: "450"
+
+# Saving logs it. The screen used to close on the button and lose the portion,
+# which read as the save doing nothing.
+- tapOn: "Save this portion"
+- assertVisible: "Week"
+- scrollUntilVisible:
+    element:
+      text: "Mature Cheddar"
+# The amount that was typed, not the one the screen opened on.
+- scrollUntilVisible:
+    element:
+      text: "450 g"

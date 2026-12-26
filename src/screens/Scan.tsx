@@ -4,6 +4,7 @@ import Preview from '../components/Preview';
 import CameraRefused from './scan/CameraRefused';
 import ReadDebug from './scan/ReadDebug';
 import {
+  hasBarcodeReader,
   hasLabelReader,
   outputsOf,
   useBarcodeReader,
@@ -102,7 +103,11 @@ export default function Scan({
   onLog?: (item: FoodItem, meal: MealName) => void;
   /** The reading comes with it: the label was read, so the form can be filled. */
   onCreateFromLabel?: (reading?: LabelReading) => void;
-  onWeighPortion?: () => void;
+  /**
+   * Off to the scales, with the product that was found so the portion screen
+   * can name and count it. No product on the plate path: nothing was scanned.
+   */
+  onWeighPortion?: (product?: Product, meal?: MealName) => void;
   onTypeItIn?: () => void;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -125,6 +130,8 @@ export default function Scan({
    */
   const camera = useCamera();
   const live = camera.state === 'ready';
+  /** The barcode mode needs a reader as well as a camera. Android has only the camera. */
+  const liveBarcode = live && hasBarcodeReader;
   /** The label mode needs an OCR library as well as a camera. */
   const liveLabel = live && hasLabelReader;
   /**
@@ -134,6 +141,9 @@ export default function Scan({
    * a build that skipped a pod install.
    */
   const notice = CAMERA_NOTICE[camera.state];
+  const barcodeNotice =
+    notice ??
+    (hasBarcodeReader ? undefined : 'No barcode reader on Android yet — showing an example');
   const labelNotice =
     notice ?? (hasLabelReader ? undefined : 'No label reader in this build — showing an example');
   /**
@@ -175,7 +185,7 @@ export default function Scan({
    */
   const barcodeOutput = useBarcodeReader(
     onBarcode,
-    live && mode === 'barcode' && stage === 'aiming',
+    liveBarcode && mode === 'barcode' && stage === 'aiming',
   );
   const labelReader = useLabelReader();
 
@@ -185,10 +195,10 @@ export default function Scan({
    * neither stage is one the screen can be stuck in.
    */
   useEffect(() => {
-    // Aiming is where a reader takes over: with a real camera the barcode
+    // Aiming is where a reader takes over: with a real reader the barcode
     // scanner reports the code itself, so only the stand-in needs walking out
     // of it.
-    if (mode === 'barcode' && stage === 'aiming' && !live) {
+    if (mode === 'barcode' && stage === 'aiming' && !liveBarcode) {
       const t = setTimeout(() => setStage('looking'), LOOKUP_MS);
       return () => clearTimeout(t);
     }
@@ -198,7 +208,7 @@ export default function Scan({
     // The drawn stand-in has no code to send, so it still walks the designed
     // outcome on a timer.
     if (mode === 'barcode' && stage === 'looking') {
-      if (live && scanned) {
+      if (liveBarcode && scanned) {
         let cancelled = false;
         lookup(scanned.value).then(result => {
           if (cancelled) {
@@ -235,7 +245,7 @@ export default function Scan({
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [mode, stage, missing, live, scanned, lookup]);
+  }, [mode, stage, missing, liveBarcode, scanned, lookup]);
 
   const changeMode = (next: Mode) => {
     setMode(next);
@@ -308,7 +318,7 @@ export default function Scan({
         hintDot={stage === 'looking' || stage === 'found'}
         mode={aiming ? mode : undefined}
         onMode={aiming ? changeMode : undefined}
-        footnote={aiming ? notice ?? 'No barcode? Switch to Plate' : undefined}
+        footnote={aiming ? barcodeNotice ?? 'No barcode? Switch to Plate' : undefined}
         sheet={
           stage === 'looking' ? (
             <LookingUpSheet barcode={scanned?.value ?? BARCODE} onCancel={onClose} />
@@ -334,7 +344,7 @@ export default function Scan({
               servings={servings}
               chosen={serving}
               onChoose={setServing}
-              onWeigh={onWeighPortion}
+              onWeigh={() => onWeighPortion?.(shownProduct, chosenMeal as MealName)}
               onUse={() => setStage('found')}
             />
           ) : stage === 'found' ? (
@@ -350,7 +360,11 @@ export default function Scan({
             />
           ) : undefined
         }>
-        {live ? <Preview outputs={outputsOf(barcodeOutput)} torch={torch} /> : <BarcodeCard />}
+        {liveBarcode ? (
+          <Preview outputs={outputsOf(barcodeOutput)} torch={torch} />
+        ) : (
+          <BarcodeCard />
+        )}
       </Viewfinder>
     );
   }
@@ -390,7 +404,9 @@ export default function Scan({
             <PlateResultSheet
               items={platedItems}
               meal={chosenMeal}
-              onCorrect={onWeighPortion}
+              // The plate path has no pack: a photo reading is not a product.
+              // The portion screen falls back to its own defaults.
+              onCorrect={() => onWeighPortion?.()}
               onAddMissing={() => onCreateFromLabel?.()}
               onAdd={onAdd}
             />

@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Platform} from 'react-native';
 import type {
   CameraOutput,
   ScannedObject,
@@ -182,10 +183,19 @@ export const useCamera = visionCamera ? useNativeCamera : NO_CAMERA;
  */
 export const hasLabelReader = visionCamera !== undefined && ocr !== undefined;
 
+/**
+ * Whether this build can read a barcode. Separate from the camera for the same
+ * reason as the label: vision-camera's object output is iOS only, and its
+ * Android half throws when asked for one. Asking anyway took the whole scanner
+ * down on a phone whose camera was fine. Reading barcodes on Android needs a
+ * library this app does not have, which is a decision and not a default.
+ */
+export const hasBarcodeReader = visionCamera !== undefined && Platform.OS === 'ios';
+
 export const useBarcodeReader: (
   onRead: (code: ScannedBarcode) => void,
   enabled: boolean,
-) => CameraOutput | undefined = visionCamera ? useNativeBarcodeReader : NO_OUTPUT;
+) => CameraOutput | undefined = hasBarcodeReader ? useNativeBarcodeReader : NO_OUTPUT;
 
 export const useLabelReader: () => {
   photoOutput: CameraOutput | undefined;

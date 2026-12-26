@@ -1,11 +1,14 @@
 import {
   fromProduct,
   lookupBarcode,
+  presetsFor,
   productFromOff,
   searchProducts,
   servingMacros,
   servingsFor,
+  weighed,
 } from './product';
+import type {Product} from './product';
 
 /**
  * A real Open Food Facts response, captured 3 November 2026 from
@@ -572,3 +575,72 @@ describe('a scanned product, as a food with its whole panel', () => {
     expect(logged.portionG).toBe(100);
   });
 })
+
+describe('weighed', () => {
+  const yoghurt: Product = {
+    barcode: '7310130004643',
+    name: 'Greek style yoghurt',
+    brand: 'Lindahls',
+    kcal: 60,
+    proteinG: 10,
+    carbsG: 4,
+    fatG: 0.2,
+  };
+
+  it('turns an amount off the scales into a serving the diary can log', () => {
+    // 60 kcal per 100 g, so 450 g is 270.
+    expect(weighed(yoghurt, 450)).toEqual({
+      id: 'weighed',
+      label: '450 g',
+      grams: 450,
+      kcal: 270,
+    });
+  });
+
+  it('rounds the energy, because a diary row is not a laboratory', () => {
+    expect(weighed(yoghurt, 37).kcal).toBe(22);
+  });
+});
+
+describe('presetsFor', () => {
+  const base: Product = {
+    barcode: '1',
+    name: 'Greek style yoghurt',
+    brand: 'Lindahls',
+    kcal: 60,
+    proteinG: 10,
+    carbsG: 4,
+    fatG: 0.2,
+  };
+
+  it('offers a round ladder when there is no product to go on', () => {
+    // The drawn stand-in and the photo path both land here with nothing read.
+    expect(presetsFor(undefined)).toEqual([100, 125, 150, 175, 200]);
+  });
+
+  it('offers a round ladder when the pack states no serving', () => {
+    expect(presetsFor(base)).toEqual([100, 125, 150, 175, 200]);
+  });
+
+  it('builds the ladder out of the pack serving, so a tub is one tap', () => {
+    // The complaint this comes from: 450 g of yoghurt, reached 5 g at a time.
+    // Three 150 g pots is 450, and it should be a chip rather than 60 presses.
+    const pot = {...base, serving: {grams: 150, kcal: 90}};
+
+    expect(presetsFor(pot)).toEqual([100, 150, 300, 450]);
+  });
+
+  it('keeps the ladder short enough to read', () => {
+    const small = {...base, serving: {grams: 30, kcal: 18}};
+
+    expect(presetsFor(small).length).toBeLessThanOrEqual(5);
+    // Sorted, so the chips read as sizes rather than as a guess order.
+    expect(presetsFor(small)).toEqual([...presetsFor(small)].sort((a, b) => a - b));
+  });
+
+  it('does not repeat 100 g when the pack serving is already 100 g', () => {
+    const hundred = {...base, serving: {grams: 100, kcal: 60}};
+
+    expect(new Set(presetsFor(hundred)).size).toBe(presetsFor(hundred).length);
+  });
+});
