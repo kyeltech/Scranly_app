@@ -21,20 +21,27 @@ appId: com.scranly
 - tapOn: "Add to Lunch"
 - tapOn: "Quick add"
 - assertVisible: "Just the numbers, with no food attached"
-# The keyboard is already open on the calories. The rest are found by the hint
-# inside the box, because the label above each has the same words.
+# The keyboard is already open on the calories. For the rest, the words above a
+# box and the box itself share a name, so the second match is the one to type in.
+# Not the "0" hint inside it: that is also a key on the keypad.
 - inputText: "250"
-- tapOn: "0"
+- hideKeyboard
+- assertVisible: "Protein, carbs and fat are still blank.*"
+- tapOn:
+    text: "PROTEIN"
+    index: 1
 - inputText: "10"
 - hideKeyboard
 - assertVisible: "Carbs and fat are still blank.*"
 
 - tapOn:
-    text: "Blank"
-    index: 0
+    text: "CARBS"
+    index: 1
 - inputText: "30"
 - hideKeyboard
-- tapOn: "Blank"
+- tapOn:
+    text: "FAT"
+    index: 1
 - inputText: "10"
 - hideKeyboard
 - assertNotVisible: ".*still blank.*"

@@ -40,7 +40,8 @@ appId: com.scranly
       true: ${new Date().getDate() == 1}
     commands:
       - tapOn: "Previous month"
-- tapOn: "${output.day} [A-Z][a-z]+ [0-9]{4}"
+# No braces in the pattern: Maestro reads them as the end of the script.
+- tapOn: "${output.day} [A-Z].*"
 - scrollUntilVisible:
     element:
       text: "Logged that day"

@@ -1,5 +1,6 @@
 import React from 'react';
-import {fireEvent, render, screen} from '@testing-library/react-native';
+import {Keyboard} from 'react-native';
+import {act, fireEvent, render, screen} from '@testing-library/react-native';
 import QuickAdd from './QuickAdd';
 import type {DiaryEntry} from '../domain/diary';
 
@@ -57,6 +58,24 @@ describe('Quick add', () => {
     await fireEvent(screen.getByLabelText('CALORIES'), 'blur');
 
     expect(screen.getByText(/Protein, carbs and fat are still blank/)).toBeTruthy();
+  });
+
+  // Android's back button closes the keyboard and leaves the box focused, so
+  // there is no blur to go by. An emulator run found the button dead and silent.
+  it('says why when the keyboard closes and the box keeps its focus', async () => {
+    const closed: (() => void)[] = [];
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((name, told) => {
+      if (name === 'keyboardDidHide') {
+        closed.push(told as () => void);
+      }
+      return {remove: jest.fn()} as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    await render(<QuickAdd meal="Lunch" />);
+    await type('CALORIES', '250');
+    await act(async () => closed.forEach(tell => tell()));
+
+    expect(screen.getByText(/Protein, carbs and fat are still blank/)).toBeTruthy();
+    listen.mockRestore();
   });
 
   it('points out macros that do not add up, and still lets you save', async () => {

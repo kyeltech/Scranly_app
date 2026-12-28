@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Pressable, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {Keyboard, Pressable, Text, View} from 'react-native';
 import SheetPage, {DeleteButton, Problem} from '../ui/SheetPage';
 import {useAttempt} from '../ui/useAttempt';
 import {Button, Field, Segmented} from '../ui';
@@ -44,6 +44,12 @@ export default function QuickAdd({
   const [meal, setMeal] = useState(startsOn);
   const [focus, setFocus] = useState<string | undefined>(entry ? undefined : 'kcal');
   const {failed, attempt} = useAttempt<'save' | 'delete'>();
+
+  // Android can close the keyboard and leave the box focused, with no blur.
+  useEffect(() => {
+    const closed = Keyboard.addListener('keyboardDidHide', () => setFocus(undefined));
+    return () => closed.remove();
+  }, []);
 
   const quick = quickFrom(form);
   const blanks = blanksIn(form);
