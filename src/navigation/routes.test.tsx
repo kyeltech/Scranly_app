@@ -86,7 +86,7 @@ describe('Leaving the day picker', () => {
 describe('Leaving the weight trend', () => {
   it('Change the goal opens the goal screen', async () => {
     await toToday();
-    await fireEvent.press(screen.getByText('Week'));
+    await fireEvent.press(screen.getByText('Weight'));
     await fireEvent.press(screen.getByText('Change the goal'));
 
     expect(screen.getByText('Where are you heading?')).toBeTruthy();

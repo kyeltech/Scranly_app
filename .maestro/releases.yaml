@@ -24,7 +24,7 @@ appId: ${APP_ID}
 - tapOn: "See my targets"
 - tapOn: "Start logging"
 
-- assertVisible: "Week"
+- assertVisible: "Log food"
 - tapOn: "Settings"
 
 # The version row used to be a dead end. It is now the way back to the sheet.

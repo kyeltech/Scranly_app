@@ -97,7 +97,7 @@ function weekNoteFor(
   const eaten = sum(inWeek, e => e.kcal);
   const budget = targets.kcal * loggedDays;
 
-  return {kcal: Math.abs(eaten - budget), under: eaten < budget};
+  return {kcal: Math.abs(eaten - budget), under: eaten < budget, days: loggedDays};
 }
 
 /** The ISO dates of the `count` days ending on `iso`, that day included. */

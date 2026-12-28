@@ -42,7 +42,7 @@ describe('the app', () => {
   it('reaches Weight and Settings from Today, and Add food from the button', async () => {
     await render(<Root diary={memoryDiary(aLoggedWeek(new Date()))} initialRoute="Today" />);
 
-    await fireEvent.press(screen.getByText('Week'));
+    await fireEvent.press(screen.getByText('Weight'));
     // On the weight trend; its legend is there whatever the readings say.
     expect(screen.getByText('Too early to call')).toBeTruthy();
 
@@ -196,7 +196,7 @@ describe('picking a day changes the day', () => {
 
     // Today carries no date line and offers the week, not a way back.
     expect(screen.getByText('Logged today')).toBeTruthy();
-    expect(screen.getByText('Week')).toBeTruthy();
+    expect(screen.getByText('Weight')).toBeTruthy();
   });
 
   it('agrees with its own dots: a day the month shows as over opens as over', async () => {

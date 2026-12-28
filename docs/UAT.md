@@ -126,7 +126,7 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |
-| E4a | A new install → Week | "Too early to call", and how many mornings in. Never "Behind the pace" in the first week |
+| E4a | A new install → Weight | "Too early to call", and how many mornings in. Never "Behind the pace" in the first week |
 | E5 | Weigh in twice a few days apart | The budget follows the scale, and the trend draws a real line |
 
 ## F. Settings

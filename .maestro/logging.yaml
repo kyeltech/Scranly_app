@@ -16,7 +16,7 @@ appId: ${APP_ID}
 - tapOn: "Log food"
 
 # Still the Add food header — this one did not change. The Today screen's
-# equivalent is now "Week".
+# equivalent is now "Weight".
 # Nobody has eaten anything on a fresh install, and it no longer says they have.
 - assertVisible: "EATEN THIS WEEK"
 - assertVisible: "Nothing yet this week.*"

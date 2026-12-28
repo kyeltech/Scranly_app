@@ -11,7 +11,7 @@ appId: ${APP_ID}
 - tapOn: "See my targets"
 - tapOn: "Start logging"
 
-- tapOn: "Week"
+- tapOn: "Weight"
 # One weight, from setting up: nothing to judge yet, and so no verdict.
 - assertVisible: "Too early to call"
 - assertVisible: "One morning in.*"

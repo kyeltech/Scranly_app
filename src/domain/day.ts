@@ -67,7 +67,12 @@ export type DayView = {
    * inside a week under it is not the same as a week over, and the screen says
    * so rather than leaving one red number to speak for seven days.
    */
-  weekNote?: {kcal: number; under: boolean};
+  weekNote?: {
+    kcal: number;
+    under: boolean;
+    /** How many of the last seven have food on them. With one, the week is the day. */
+    days: number;
+  };
   /** What this person usually starts the day with. Only used on an empty day. */
   starters?: Starter[];
   kcalTarget: number;

@@ -56,7 +56,7 @@ appId: ${APP_ID}
 # Saving logs it. The screen used to close on the button and lose the portion,
 # which read as the save doing nothing.
 - tapOn: "Save this portion"
-- assertVisible: "Week"
+- assertVisible: "Log food"
 # Macros are whole grams. 450 g of this one is 34.68 g of protein, and the
 # screen once printed every decimal of it.
 - assertVisible: "35 / .*g"

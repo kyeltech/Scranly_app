@@ -3,6 +3,7 @@ import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
 import {ChevronRight, Cog, Copy, Dots, Plus, Scanner, TrendUp} from '../ui/icons';
+import {sizeToFit} from '../lib/fit';
 import {MINUS, withThousands} from '../lib/format';
 import {Screen, useActionBarInset} from '../ui';
 import {foodCount} from '../domain/copy';
@@ -62,6 +63,17 @@ const MACRO_COLOUR: Record<MacroKey, keyof Palette['macroBar']> = {
  * The screen the app opens on. It renders what it is handed and works nothing
  * out for itself — see src/domain/day.ts.
  */
+/** Across the inside of the ring at the top of the figure, with air either side. */
+const RING_ROOM = 138;
+
+/** With one day logged the week is that day, so it is called that. */
+function weekWords(days: number, past = false): string {
+  if (days > 1) {
+    return 'This week you are';
+  }
+  return past ? 'That day you were' : 'Today you are';
+}
+
 export default function Today({
   day,
   onScan,
@@ -142,7 +154,7 @@ export default function Today({
                 onPress={onWeek}
                 style={[styles.chip, {backgroundColor: t.fill}]}
                 accessibilityRole="button">
-                <Text style={[styles.chipLabel, {color: t.text}]}>Week</Text>
+                <Text style={[styles.chipLabel, {color: t.text}]}>Weight</Text>
               </Pressable>
             )}
             <Pressable
@@ -182,7 +194,17 @@ export default function Today({
             label={`${figure} ${caption}`}
           />
           <View style={styles.ringCentre} pointerEvents="none">
-            <Text style={[type_.figureHero, {color: over ? t.status.over : t.text}]}>
+            {/* The ring stays the size it is whatever the phone's text size, so
+                the figure does too: it is sized to the ring. */}
+            <Text
+              allowFontScaling={false}
+              style={[
+                type_.figureHero,
+                {
+                  color: over ? t.status.over : t.text,
+                  fontSize: sizeToFit(figure, RING_ROOM, type_.figureHero.fontSize),
+                },
+              ]}>
               {figure}
             </Text>
             <Text style={[styles.caption, {color: captionColour}]}>{caption}</Text>
@@ -191,11 +213,11 @@ export default function Today({
         </View>
 
         {day.weekNote ? (
-          <View style={styles.weekNote}>
+          <View testID="week-note" style={styles.weekNote}>
             <View style={[styles.weekPill, {backgroundColor: t.fill}]}>
               <TrendUp colour={day.weekNote.under ? t.status.under : t.status.over} size={15} />
               <Text style={[styles.weekLabel, {color: t.text}]}>
-                This week you are{' '}
+                {weekWords(day.weekNote.days, day.past)}{' '}
                 {/* The figure carries the colour, not the sentence: the whole
                     point of the pill is the one word 'under' or 'over'. */}
                 <Text

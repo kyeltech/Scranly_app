@@ -24,7 +24,7 @@ appId: ${APP_ID}
 - tapOn: "See my targets"
 - tapOn: "Start logging"
 
-- assertVisible: "Week"
+- assertVisible: "Log food"
 
 # Log something with a number worth checking afterwards.
 - tapOn: "Log food"
@@ -32,7 +32,7 @@ appId: ${APP_ID}
 - inputText: "oats"
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
-- assertVisible: "Week"
+- assertVisible: "Log food"
 - scrollUntilVisible:
     element:
       text: "Porridge oats"
@@ -61,7 +61,7 @@ appId: ${APP_ID}
 - inputText: "7.5"
 - assertVisible: "7.5"
 - tapOn: "Save food"
-- assertVisible: "Week"
+- assertVisible: "Log food"
 
 # Kill it and come back. No clearState: that is the whole point.
 - stopApp
@@ -71,7 +71,7 @@ appId: ${APP_ID}
 
 # Onboarding does not ask twice.
 - assertNotVisible: "Set up my targets"
-- assertVisible: "Week"
+- assertVisible: "Log food"
 # The diary survived the process.
 - scrollUntilVisible:
     element:
