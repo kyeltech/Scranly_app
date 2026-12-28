@@ -1,9 +1,10 @@
 import React, {useState} from 'react';
-import {Pressable, ScrollView, Text, View} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
 import {DeleteButton, Problem} from '../ui/SheetPage';
 import Totals from '../ui/Totals';
 import {useAttempt} from '../ui/useAttempt';
 import {Button, Field, Header, Screen, useActionBarInset} from '../ui';
+import {FormScroll, leaving} from '../ui/KeyboardRoom';
 import {Close, Plus} from '../ui/icons';
 import type {MealFoods} from '../domain/meals';
 import {withThousands} from '../lib/format';
@@ -49,12 +50,11 @@ export default function MealForm({
   const nag = nameless && !empty;
 
   return (
-    <Screen insetBottom={false}>
+    <Screen lifts insetBottom={false}>
       <Header title={isNew ? 'Make a meal' : 'Edit meal'} onBack={onBack} />
-      <ScrollView
-        contentContainerStyle={[styles.body, {paddingBottom: 116 + barInset}]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        covered={78 + barInset}
+        contentContainerStyle={[styles.body, {paddingBottom: 116 + barInset}]}>
         <View style={styles.name}>
           <Field
             label="NAME"
@@ -118,19 +118,19 @@ export default function MealForm({
             label="Add a food"
             variant="ghost"
             icon={<Plus colour={t.text} size={16} />}
-            onPress={onAdd}
+            onPress={leaving(onAdd)}
           />
         </View>
         {empty ? null : <Totals of={meal} />}
         {isNew ? null : (
           <View style={styles.delete}>
-            <DeleteButton label="Delete this meal" onPress={() => onDelete?.()} />
+            <DeleteButton label="Delete this meal" onPress={leaving(onDelete)} />
           </View>
         )}
         {failed ? (
           <Problem>That did not save, so nothing has changed. Your meal is still here.</Problem>
         ) : null}
-      </ScrollView>
+      </FormScroll>
       <View
         style={[
           savedMeal.actions,

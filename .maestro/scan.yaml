@@ -18,15 +18,11 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 # In through Today's Log food, onto Add food, which carries the barcode button.
 - assertVisible: "Log food"

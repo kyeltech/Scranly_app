@@ -6,15 +6,11 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 # Four sections, every day, whether or not there is anything in them.
 - assertVisible: "Breakfast"
@@ -27,7 +23,6 @@ appId: ${APP_ID}
 - assertVisible: "Add to Dinner"
 - tapOn: "Search foods and brands"
 - inputText: "oats"
-- hideKeyboard
 - tapOn: "Porridge oats"
 - tapOn: "Add to.*"
 

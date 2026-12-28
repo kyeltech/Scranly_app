@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
-import {Clipboard, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
+import {Clipboard, Pressable, Text, TextInput, View} from 'react-native';
 import {Button, Header, Screen, useActionBarInset} from '../ui';
+import {FormScroll} from '../ui/KeyboardRoom';
 import FailureSheet from './scan/FailureSheet';
 import {WANTS, bodyFor, isEmpty, payloadFor} from '../domain/feedback';
 import type {Answers} from '../domain/feedback';
@@ -94,12 +95,10 @@ export default function Feedback({
   };
 
   return (
-    <Screen insetBottom={false}>
+    <Screen lifts insetBottom={false}>
       <Header title="Tell me what you think" onBack={onBack} />
-      <ScrollView
-        contentContainerStyle={[styles.body, {paddingBottom: 140 + barInset}]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        contentContainerStyle={[styles.body, {paddingBottom: 140 + barInset}]}>
         <Text style={[styles.intro, {color: t.textMuted}]}>
           A handful of people are using this, and you are one of them. What you
           say here is what gets built next — be blunt.
@@ -162,7 +161,7 @@ export default function Feedback({
               : 'Nothing goes until you press Send. What goes is these answers and the version you are on — nothing else about your phone, and nothing you have logged.'}
           </Text>
         </View>
-      </ScrollView>
+      </FormScroll>
 
       <View style={[styles.bar, {paddingBottom: 12 + barInset}]}>
         <Button

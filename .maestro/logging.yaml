@@ -5,15 +5,11 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 # Not "kcal left" yet: a day with nothing on it reads "kcal to spend".
 - assertVisible: "Log food"
@@ -30,14 +26,12 @@ appId: ${APP_ID}
 # that meals.yaml takes. Pick two, and add them in one go.
 - tapOn: "Search foods and brands"
 - inputText: "oats"
-- hideKeyboard
 - tapOn: "Add Porridge oats"
 - assertVisible: "Add 1 item"
 # The first pick survives clearing the search to look for the second.
 - tapOn: "Clear search"
 - tapOn: "Search foods and brands"
 - inputText: "milk"
-- hideKeyboard
 - tapOn: "Add Semi-skimmed milk"
 - assertVisible: "Add 2 items"
 - assertVisible: "250 kcal"

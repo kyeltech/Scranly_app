@@ -1,8 +1,9 @@
 import React, {useState} from 'react';
-import {ScrollView, Text, View} from 'react-native';
+import {Text, View} from 'react-native';
 import {DeleteButton, Problem} from '../ui/SheetPage';
 import {useAttempt} from '../ui/useAttempt';
 import {Button, Field, Header, Screen, useActionBarInset} from '../ui';
+import {FormScroll, leaving} from '../ui/KeyboardRoom';
 import {correctFood} from '../domain/food';
 import type {FoodItem, NewFood} from '../domain/food';
 import {toForm} from '../domain/portion';
@@ -57,12 +58,11 @@ export default function EditFood({
   );
 
   return (
-    <Screen insetBottom={false}>
+    <Screen lifts insetBottom={false}>
       <Header title="Edit food" onBack={onBack} />
-      <ScrollView
-        contentContainerStyle={[styles.body, {paddingBottom: 116 + barInset}]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        covered={78 + barInset}
+        contentContainerStyle={[styles.body, {paddingBottom: 116 + barInset}]}>
         <Text style={[styles.lede, {color: t.textMuted}]}>
           {logged === 0
             ? 'Changing these changes the food from now on.'
@@ -87,12 +87,12 @@ export default function EditFood({
           </View>
         ) : null}
         <View style={styles.remove}>
-          <DeleteButton label="Remove this food" onPress={() => onRemove?.()} />
+          <DeleteButton label="Remove this food" onPress={leaving(onRemove)} />
         </View>
         {failed ? (
           <Problem>That did not save, so nothing has changed. Your edit is still here.</Problem>
         ) : null}
-      </ScrollView>
+      </FormScroll>
       <View
         style={[
           savedMeal.actions,

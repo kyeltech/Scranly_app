@@ -1,7 +1,8 @@
 import React from 'react';
-import {KeyboardAvoidingView, Platform, View} from 'react-native';
+import {View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../theme';
+import {KeyboardLift} from './KeyboardRoom';
 
 import {sheet as styles} from '../styles';
 /**
@@ -11,9 +12,7 @@ import {sheet as styles} from '../styles';
  *
  * `lift` is for a sheet with a field in it. The panel is pinned to the bottom
  * of the screen, so a keyboard opens straight over it and hides the very thing
- * being typed into. The rest of the app solves this with
- * `automaticallyAdjustKeyboardInsets` on a scroll view; a sheet does not
- * scroll, so it is padded out of the keyboard's way instead.
+ * being typed into. This moves it up by the height of the keyboard.
  */
 export default function Sheet({
   children,
@@ -49,13 +48,5 @@ export default function Sheet({
     return panel;
   }
 
-  return (
-    <KeyboardAvoidingView
-      testID="sheet-lift"
-      // Android resizes the window itself; padding on top of that double-counts.
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.lift}>
-      {panel}
-    </KeyboardAvoidingView>
-  );
+  return <KeyboardLift style={styles.lift}>{panel}</KeyboardLift>;
 }

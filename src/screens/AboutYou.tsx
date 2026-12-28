@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Pressable, ScrollView, Text, View} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
 import {
   Button,
   ChoiceField,
@@ -9,6 +9,7 @@ import {
   Screen,
   Segmented,
 } from '../ui';
+import {FormScroll} from '../ui/KeyboardRoom';
 import {Check} from '../ui/icons';
 import {brand, type as type_, useTheme} from '../theme';
 import type {Activity, Profile} from '../domain/targets';
@@ -53,17 +54,11 @@ export default function AboutYou({
   };
 
   return (
-    <Screen>
+    <Screen lifts>
       <Header title="" overline="STEP 1 OF 4" onBack={onBack} />
       <Progress step={1} of={4} />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        /* Without this the first tap is spent closing the keyboard, so moving
-           between fields takes two taps and reads as the field not responding. */
-        keyboardShouldPersistTaps="handled"
-        /* And without this the keyboard covers the fields below it with no way
-           to scroll them into view. */
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        contentContainerStyle={styles.body}>
         <Text style={[type_.stepTitle, {color: t.text}]}>About you</Text>
         <Text style={[styles.lede, {color: t.textMuted}]}>
           Used once, to work out what your body needs. It never leaves your phone.
@@ -133,7 +128,7 @@ export default function AboutYou({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </FormScroll>
       <View style={styles.actions}>
         <Button
           label={submitLabel}

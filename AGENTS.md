@@ -97,6 +97,22 @@ original reasoning stays readable, because why it was right then is part of why 
   only, so on Android the scanner shows its drawn stand-in
   (`docs/adr/0013-barcodes-on-android.md`, open).
 
+## A flow must not step round a bug
+
+Twelve flows passed while the Android keyboard covered half of Quick add, because each of them
+closed it before the next tap. `__tests__/flows.test.ts` now refuses the first two of these:
+
+- **Leave the keyboard open.** `hideKeyboard` only where closing it is what is being tested, with a
+  `# Closed on purpose` line above it saying why.
+- **No step that is skipped when something is missing** (`when: visible`, `optional`). If it should
+  be there, its absence is the failure.
+- **Tap it, do not only assert it.** Maestro calls a button visible when the keyboard is over it. A
+  tap is what finds out, because it lands on the keys.
+- **Never write an assertion to match a known bug.** Fix it, or say it is open.
+
+Typing screens go through `src/ui/KeyboardRoom.tsx`: `<Screen lifts>`, or a sheet, and `FormScroll`.
+Android does not resize the window for a keyboard any more, whatever the manifest says.
+
 ## Where things run
 
 `jest`, `tsc` and `eslint` run anywhere. The iOS app needs real hardware (see above), so it is

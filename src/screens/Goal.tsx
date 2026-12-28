@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
-import {Pressable, ScrollView, Text, View} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
 import {Button, Field, Header, Progress, Screen} from '../ui';
+import {FormScroll} from '../ui/KeyboardRoom';
 import {withThousands} from '../lib/format';
 import {brand, type as type_, useTheme} from '../theme';
 import {dailyPlan} from '../domain/targets';
@@ -69,17 +70,11 @@ export default function Goal({
   const suggest = tooFast && EASIEST.weeks !== weeks;
 
   return (
-    <Screen>
+    <Screen lifts>
       <Header title="" overline="STEP 2 OF 4" onBack={onBack} />
       <Progress step={2} of={4} />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        /* Without this the first tap is spent closing the keyboard, so moving
-           between fields takes two taps and reads as the field not responding. */
-        keyboardShouldPersistTaps="handled"
-        /* And without this the keyboard covers the fields below it with no way
-           to scroll them into view. */
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        contentContainerStyle={styles.body}>
         <Text style={[type_.stepTitle, {color: t.text}]}>Where are you heading?</Text>
         <Text style={[styles.lede, {color: t.textMuted}]}>
           A goal needs a date, or there is nothing to be on track against.
@@ -169,7 +164,7 @@ export default function Goal({
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScroll>
       <View style={styles.actions}>
         <Button label={submitLabel} onPress={() => onContinue?.(goal)} />
       </View>

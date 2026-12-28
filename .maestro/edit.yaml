@@ -7,21 +7,16 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 - assertVisible: "Log food"
 - tapOn: "Add to Breakfast"
 - tapOn: "Search foods and brands"
 - inputText: "oats"
-- hideKeyboard
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
 - assertVisible: "kcal left"
@@ -49,6 +44,22 @@ appId: ${APP_ID}
       text: "60 g"
     centerElement: true
 
+# Typed this time, and saved with the keyboard still open.
+- tapOn: "Porridge oats"
+- tapOn: "Edit amount"
+- eraseText: 10
+- inputText: "80"
+- tapOn: "Save changes"
+- assertNotVisible: "Save changes"
+- scrollUntilVisible:
+    element:
+      text: "304 of .*"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "80 g"
+    centerElement: true
+
 - tapOn: "Porridge oats"
 - tapOn: "Delete from today"
 - assertVisible: "Porridge oats deleted"
@@ -56,5 +67,5 @@ appId: ${APP_ID}
 - assertNotVisible: "Porridge oats deleted"
 - scrollUntilVisible:
     element:
-      text: "60 g"
+      text: "80 g"
     centerElement: true

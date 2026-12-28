@@ -8,15 +8,11 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 - assertVisible: "Log food"
 
@@ -48,7 +44,6 @@ appId: ${APP_ID}
 - tapOn: "Add to Breakfast"
 - tapOn: "Search foods and brands"
 - inputText: "oats"
-- hideKeyboard
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
 

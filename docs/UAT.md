@@ -104,7 +104,9 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | Q1a | The same, leaving fat blank | It names what is blank, and the button waits. A typed 0 is enough |
 | Q1b | Type macros that are nowhere near the calories | It says what they come to, offers that number, and still lets you save |
 | Q1c | Tap a quick add on Today | Its own numbers open, not an amount in grams. Save, move and delete all work |
-| Q1d | On an iPhone, with the keyboard open | The sheet scrolls, and Add can be reached |
+| Q1d | iPhone and Android: Quick add, and leave the keyboard open from the first number to the last | The sheet sits on top of the keyboard. Every box and Add can be tapped without closing it |
+| Q1e | The same on Create a food, Edit food, Make a meal, About you, Goal and Feedback | The box being typed in stays in view, and the button sits above the keyboard |
+| Q1f | The same on Add food: search, then + on a result | The Add button is above the keyboard |
 | C1 | Today → Copy yesterday, with nothing logged yesterday | Nothing to copy, with Log food and Not now |
 | C1a | Log a breakfast on yesterday, come back to today | The empty Breakfast offers it, with how many foods and calories |
 | C1b | Tap that → Copy | The same foods on today, at the same amounts. Undo takes them all back out |

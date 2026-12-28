@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import {Button, Screen, useActionBarInset} from '../ui';
+import {leaving} from '../ui/KeyboardRoom';
 import {Barcode, Check, ChevronLeft, Close, Pencil, Plus, SearchGlass} from '../ui/icons';
 import {withThousands} from '../lib/format';
 import {brand, type as type_, useTheme} from '../theme';
@@ -191,7 +192,7 @@ export default function AddFood({
     );
 
   return (
-    <Screen insetBottom={false}>
+    <Screen lifts insetBottom={false}>
       <View style={styles.head}>
         {searching ? null : (
           <Pressable
@@ -233,7 +234,7 @@ export default function AddFood({
             </Pressable>
           ) : (
             <Pressable
-              onPress={onScan}
+              onPress={leaving(onScan)}
               accessibilityRole="button"
               accessibilityLabel="Scan a barcode"
               style={styles.scan}>
@@ -338,7 +339,7 @@ export default function AddFood({
               {/* The row opens the food; only the + logs it. Tapping the name to
                   log by accident was the old behaviour this splits apart. */}
               <Pressable
-                onPress={() => (forMeal ? toggle(food) : onOpenDetail?.(food))}
+                onPress={() => (forMeal ? toggle(food) : leaving(onOpenDetail)(food))}
                 accessibilityRole="button"
                 accessibilityLabel={food.name}
                 style={styles.rowMain}>

@@ -4,6 +4,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {ViewStyle} from 'react-native';
 import {brand, type as type_, useTheme} from '../theme';
 import {ChevronLeft, Info} from './icons';
+import {KeyboardLift} from './KeyboardRoom';
 
 import {kit as styles} from '../styles';
 /**
@@ -14,6 +15,7 @@ import {kit as styles} from '../styles';
 export function Screen({
   children,
   insetBottom = true,
+  lifts = false,
 }: {
   children: React.ReactNode;
   /**
@@ -23,11 +25,13 @@ export function Screen({
    * with `useActionBarInset` — padding here as well would double it.
    */
   insetBottom?: boolean;
+  /** For a screen that is typed on: the keyboard moves it up, button and all. */
+  lifts?: boolean;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = insetBottom ? insets.bottom : 0;
-  return (
+  const page = (
     <View
       style={[
         styles.screen,
@@ -35,6 +39,11 @@ export function Screen({
       ]}>
       {children}
     </View>
+  );
+  return lifts ? (
+    <KeyboardLift style={[styles.screen, {backgroundColor: t.bg}]}>{page}</KeyboardLift>
+  ) : (
+    page
   );
 }
 

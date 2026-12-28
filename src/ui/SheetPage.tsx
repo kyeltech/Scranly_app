@@ -1,7 +1,8 @@
 import React from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Sheet from './Sheet';
+import {FormScroll} from './KeyboardRoom';
 import {Bin, Close} from './icons';
 import {type as type_, useTheme} from '../theme';
 
@@ -51,13 +52,9 @@ export default function SheetPage({
             <Close colour={t.text} size={14} />
           </Pressable>
         </View>
-        <ScrollView
-          style={styles.body}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          bounces={false}>
+        <FormScroll style={styles.body} showsVerticalScrollIndicator={false} bounces={false}>
           {children}
-        </ScrollView>
+        </FormScroll>
       </Sheet>
     </View>
   );

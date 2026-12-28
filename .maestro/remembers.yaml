@@ -18,15 +18,11 @@ appId: ${APP_ID}
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 - assertVisible: "Week"
 
@@ -34,7 +30,6 @@ appId: ${APP_ID}
 - tapOn: "Log food"
 - tapOn: "Search foods and brands"
 - inputText: "oats"
-- hideKeyboard
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
 - assertVisible: "Week"
@@ -49,14 +44,12 @@ appId: ${APP_ID}
 - inputText: "UAT test food"
 # Said here, so a keyboard that swallows the name fails on the name.
 - assertVisible: "UAT test food"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       text: "418"
 - tapOn: "418"
 - inputText: "100"
 - assertVisible: "100"
-- hideKeyboard
 - tapOn: "Save food"
 - assertVisible: "Week"
 
@@ -84,6 +77,18 @@ appId: ${APP_ID}
     element:
       text: "Foods you added"
 - tapOn: "Foods you added"
+- assertVisible: "UAT test food"
+
+# Correcting it: the last box on the form, then the button, keyboard open.
+- tapOn: "Edit UAT test food"
+- assertVisible: "Edit food"
+- tapOn:
+    text: "FAT"
+    index: 1
+- eraseText: 10
+- inputText: "7"
+- tapOn: "Save changes"
+- assertNotVisible: "Edit food"
 - assertVisible: "UAT test food"
 - tapOn: "Back"
 - assertVisible: "Foods you added"

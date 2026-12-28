@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
-import {Pressable, ScrollView, Text, View} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
 import {Button, Field, Header, Screen} from '../ui';
+import {FormScroll, leaving} from '../ui/KeyboardRoom';
 import {Barcode, ChevronRight} from '../ui/icons';
 import {brand, type as type_, useTheme} from '../theme';
 
@@ -43,18 +44,12 @@ export default function CreateFood({
     setFood(current => ({...current, [key]: next}));
 
   return (
-    <Screen>
+    <Screen lifts>
       <Header title="Create a food" onBack={onBack} />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        /* Without this the first tap is spent closing the keyboard, so moving
-           between fields takes two taps and reads as the field not responding. */
-        keyboardShouldPersistTaps="handled"
-        /* And without this the keyboard covers the fields below it with no way
-           to scroll them into view. */
-        automaticallyAdjustKeyboardInsets>
+      <FormScroll
+        contentContainerStyle={styles.body}>
         <Pressable
-          onPress={onScanLabel}
+          onPress={leaving(onScanLabel)}
           accessibilityRole="button"
           style={[styles.shortcut, {backgroundColor: t.fill}]}>
           <View style={styles.shortcutIcon}>
@@ -149,7 +144,7 @@ export default function CreateFood({
           Only a name and the calories are required. Macros can wait — the day
           still adds up without them.
         </Text>
-      </ScrollView>
+      </FormScroll>
       <View style={styles.actions}>
         <Button label="Save food" onPress={() => onSave?.(food)} />
       </View>

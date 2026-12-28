@@ -10,23 +10,19 @@
 # in src/navigation/releases.test.tsx and src/screens/feedback.test.tsx, with
 # the build, the day and the send all injected.
 #
-# The feedback row only exists once readers/feedback.ts has an endpoint, so the
-# second half of this flow is skipped while that constant is empty.
+# Nothing here is skipped. The feedback row needs readers/feedback.ts to have an
+# endpoint, and it has one, so a missing row is a fault and not a reason to pass.
 appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 - assertVisible: "Week"
 - tapOn: "Settings"
@@ -46,18 +42,16 @@ appId: ${APP_ID}
 - tapOn: "Got it"
 - assertNotVisible: "Got it"
 
-# The one ask in the app, and the only screen that collects words. Absent until
-# there is an endpoint, so the whole walk is conditional on the row being there.
-- runFlow:
-    when:
-      visible: "Tell me what you think"
-    commands:
-      - tapOn: "Tell me what you think"
-      - assertVisible: "WHAT WOULD YOU LOVE TO SEE"
-      # Nothing picked and nothing written: the button says what is missing.
-      - assertVisible: "Pick one, or write a line"
-      - tapOn: "Recipes"
-      - assertVisible: "Send"
-      # Stop there: pressing it would post real feedback from a test run.
-      - tapOn: "Back"
-      - assertVisible: "What’s new"
+# The one ask in the app, and the only screen that collects words.
+- scrollUntilVisible:
+    element:
+      text: "Tell me what you think"
+- tapOn: "Tell me what you think"
+- assertVisible: "WHAT WOULD YOU LOVE TO SEE"
+# Nothing picked and nothing written: the button says what is missing.
+- assertVisible: "Pick one, or write a line"
+- tapOn: "Recipes"
+- assertVisible: "Send"
+# Stop there: pressing it would post real feedback from a test run.
+- tapOn: "Back"
+- assertVisible: "What’s new"
