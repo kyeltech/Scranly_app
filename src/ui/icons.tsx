@@ -24,6 +24,7 @@ export const ChevronRight = stroke('M9 6l6 6-6 6', 2.4);
 export const ChevronDown = stroke('M6 9l6 6 6-6', 2.4);
 export const Plus = stroke('M12 5v14M5 12h14', 2.6);
 export const Check = stroke('M5 12.5l4.5 4.5L19 7', 3);
+export const Copy = stroke('M9 9h11v11H9zM5 15H4V4h11v1', 2);
 export const Pencil = stroke('M4 20l1-4L16 5l3 3L8 19z', 2.2);
 export const Bin = stroke('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', 2.2);
 export const Search = stroke('M20 20l-3.6-3.6', 2.2);

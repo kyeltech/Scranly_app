@@ -68,6 +68,12 @@ export function memoryDiary(initial: DiaryEntry[] = []): DiaryStore {
     insert: async (entry, at) => {
       held = inserted(held, copyEntry(entry), at);
     },
+    addAll: async entries => {
+      held = [...held, ...entries.map(copyEntry)];
+    },
+    removeAll: async ids => {
+      held = held.filter(e => !ids.includes(e.id));
+    },
   };
 }
 

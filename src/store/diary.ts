@@ -20,6 +20,9 @@ export type DiaryStore = {
   update: (entry: DiaryEntry) => Promise<void>;
   /** Put an entry back at a place in the log, which is what undo needs. */
   insert: (entry: DiaryEntry, at: number) => Promise<void>;
+  /** Several in one write: all of them are saved, or none is. */
+  addAll: (entries: DiaryEntry[]) => Promise<void>;
+  removeAll: (ids: string[]) => Promise<void>;
   /**
    * The same answer as `read`, without the wait, for a store that can give one.
    * `undefined` means *cannot answer*, not *nothing logged* — see `SetupStore`.

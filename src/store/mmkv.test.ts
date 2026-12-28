@@ -229,6 +229,16 @@ describe('the MMKV diary', () => {
     expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('adds several in one write, and takes them out in one', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.addAll([logged({id: 'b'}), logged({id: 'c'})]);
+    expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
+
+    await diary.removeAll(['a', 'c']);
+    expect((await diary.read()).map(e => e.id)).toEqual(['b']);
+  });
+
   it('is empty on a fresh install', async () => {
     await expect(mmkvDiary().read()).resolves.toEqual([]);
   });

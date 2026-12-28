@@ -44,6 +44,15 @@ describe('the diary store', () => {
     expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('adds several at once, and takes them out at once', async () => {
+    const diary = memoryDiary([entry({id: 'a'})]);
+    await diary.addAll([entry({id: 'b'}), entry({id: 'c'})]);
+    expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
+
+    await diary.removeAll(['a', 'c']);
+    expect((await diary.read()).map(e => e.id)).toEqual(['b']);
+  });
+
   it('is empty before anything has been logged', async () => {
     await expect(memoryDiary().read()).resolves.toEqual([]);
   });

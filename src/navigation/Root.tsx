@@ -26,6 +26,7 @@ import {fromProduct, weighed} from '../readers/product';
 import type {Product} from '../readers/product';
 import EntryEdit from '../screens/EntryEdit';
 import QuickAdd from '../screens/QuickAdd';
+import CopyDay from '../screens/CopyDay';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -37,6 +38,8 @@ import {dailyPlan} from '../domain/targets';
 import {dayMarksFrom, dayState} from '../domain/dayState';
 import type {DiaryEntry} from '../domain/diary';
 import type {Quick} from '../domain/quick';
+import {copiedMessage, copiesOf, dayBefore} from '../domain/copy';
+import type {CopyMeal} from '../domain/copy';
 import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
 import {RELEASES, launch, noticeFor, releaseFor} from '../domain/releases';
@@ -101,6 +104,8 @@ export type RootParams = {
   EntryEdit: {id: string};
   /** `stay` goes back to Add food, because foods are still picked there. */
   QuickAdd: {meal: MealName; stay: boolean};
+  /** Yesterday, to copy into today. The meal is the one it was opened from. */
+  CopyDay: {meal?: MealName} | undefined;
   DayPicker: undefined;
   WeighIn: undefined;
   ScalePhoto: undefined;
@@ -144,10 +149,17 @@ function soonFor(filter: string) {
   );
 }
 
-/** A deleted entry, and where in the log it was. */
-type Deleted = {entry: DiaryEntry; at: number; failed?: boolean};
+/** The last thing done to the diary, and the way back from it. */
+type Undoable = {
+  /** 'Porridge oats deleted'. */
+  done: string;
+  /** What it says when the way back did not work either. */
+  stuck: string;
+  back: () => Promise<void>;
+  failed?: boolean;
+};
 
-/** How long a delete can be undone. */
+/** How long it can be undone. */
 const UNDO_MS = 8000;
 
 type Props<K extends keyof RootParams> = NativeStackScreenProps<RootParams, K>;
@@ -324,17 +336,17 @@ export default function Root({
     };
   }, [diary]);
 
-  /** The last thing deleted, for as long as it can be put back. */
-  const [deleted, setDeleted] = useState<Deleted | undefined>();
+  /** The last thing deleted or copied, for as long as it can be undone. */
+  const [undoable, setUndoable] = useState<Undoable | undefined>();
 
   useEffect(() => {
-    // A failed undo stays up: it is the only copy of what was deleted.
-    if (deleted === undefined || deleted.failed) {
+    // A failed undo stays up: it can be the only copy of what was deleted.
+    if (undoable === undefined || undoable.failed) {
       return undefined;
     }
-    const timer = setTimeout(() => setDeleted(undefined), UNDO_MS);
+    const timer = setTimeout(() => setUndoable(undefined), UNDO_MS);
     return () => clearTimeout(timer);
-  }, [deleted]);
+  }, [undoable]);
 
   /** The weigh-ins, read once and kept here. Written through `logWeight` below. */
   const [weightLog, setWeightLog] = useState<WeightEntry[]>(
@@ -474,27 +486,43 @@ export default function Root({
     const at = entries.findIndex(e => e.id === entry.id);
     await diary.remove(entry.id);
     setEntries(current => current.filter(e => e.id !== entry.id));
-    setDeleted({entry, at});
+    setUndoable({
+      done: `${entry.name} deleted`,
+      stuck: `Could not put ${entry.name} back`,
+      back: async () => {
+        await diary.insert(entry, at);
+        setEntries(current => inserted(current, entry, at));
+      },
+    });
   };
 
-  const undoDelete = async ({entry, at}: Deleted) => {
-    try {
-      await diary.insert(entry, at);
-      setEntries(current => inserted(current, entry, at));
-      setDeleted(undefined);
-    } catch (error) {
-      console.warn(`[scranly] ${entry.name} could not be put back: ${String(error)}`);
-      setDeleted({entry, at, failed: true});
-    }
+  /** Copied in one write, so it cannot end up half done. */
+  const copyMeals = async (meals: CopyMeal[]) => {
+    const copies = copiesOf(meals.flatMap(m => m.entries), todayIso, () => newId(todayIso, 'copy'));
+    const ids = copies.map(e => e.id);
+    await diary.addAll(copies);
+    setEntries(current => [...current, ...copies]);
+    setUndoable({
+      done: copiedMessage(meals.map(m => m.name), copies.length, yesterday.meals.length),
+      stuck: 'Could not take those out',
+      back: async () => {
+        await diary.removeAll(ids);
+        setEntries(current => current.filter(e => !ids.includes(e.id)));
+      },
+    });
   };
 
-  const undo = deleted && {
-    message: deleted.failed
-      ? `Could not put ${deleted.entry.name} back`
-      : `${deleted.entry.name} deleted`,
-    action: deleted.failed ? 'Try again' : 'Undo',
+  const undo = undoable && {
+    message: undoable.failed ? undoable.stuck : undoable.done,
+    action: undoable.failed ? 'Try again' : 'Undo',
     onPress: () => {
-      undoDelete(deleted);
+      undoable
+        .back()
+        .then(() => setUndoable(undefined))
+        .catch((error: unknown) => {
+          console.warn(`[scranly] ${undoable.stuck}: ${String(error)}`);
+          setUndoable({...undoable, failed: true});
+        });
     },
   };
 
@@ -537,6 +565,7 @@ export default function Root({
 
   const {targets} = dailyPlan(profile, goal);
   const day = dayState(entries, targets, dayIso, today);
+  const yesterday = dayBefore(entries, today);
   // From the same entries the day is, so the dots and the day cannot disagree.
   const marks = dayMarksFrom(entries, targets, today);
   const dark = useThemeName() === 'dark';
@@ -583,6 +612,9 @@ export default function Root({
               onLogFood={meal => navigation.navigate('AddFood', {meal})}
               onWeek={() => navigation.navigate('Weight')}
               onDay={() => navigation.navigate('DayPicker')}
+              // Only on today: on a past day 'yesterday' would mean two things.
+              yesterday={dayIso === todayIso ? yesterday.meals : undefined}
+              onCopy={meal => navigation.navigate('CopyDay', {meal})}
               onFood={id => navigation.navigate('EntryEdit', {id})}
               undo={undo}
               onSettings={() => navigation.navigate('Settings')}
@@ -827,6 +859,24 @@ export default function Root({
               />
             );
           }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="CopyDay"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'CopyDay'>) => (
+            <CopyDay
+              from={yesterday}
+              has={Object.fromEntries(day.meals.map(m => [m.name, m.foods.length]))}
+              only={route.params?.meal}
+              onClose={navigation.goBack}
+              onLogFood={() => navigation.replace('AddFood')}
+              onCopy={async meals => {
+                await copyMeals(meals);
+                navigation.goBack();
+              }}
+            />
+          )}
         </Stack.Screen>
 
         <Stack.Screen

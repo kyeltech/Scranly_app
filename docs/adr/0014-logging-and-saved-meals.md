@@ -64,6 +64,11 @@ same reason it cannot go into a saved meal. If the macros come to more than 20% 
 from the calories, the app says so and still lets it be saved: labels round, and alcohol has
 calories that are none of the three.
 
+## Copying yesterday, as built
+
+Copies are new entries with no tie to the day they came from, written in one save, and undone in
+one. It is offered on today only: on a past day "yesterday" would mean two different days.
+
 ## Editing and deleting, as built
 
 The store is written first and the screen follows, the other way round from logging. Both change

@@ -1,0 +1,73 @@
+# Copying yesterday: nothing to copy first, then a breakfast, then undo.
+#
+# Yesterday is made here, through the day picker, so the date is worked out on
+# the way. On the first of a month it is on the page before.
+appId: com.scranly
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Set up my targets"
+    commands:
+      - tapOn: "Set up my targets"
+      - tapOn: "Continue"
+      - tapOn: "Continue"
+      - tapOn: "See my targets"
+      - tapOn: "Start logging"
+
+- assertVisible: "Log food"
+
+# A new phone has no yesterday, and says so rather than showing an empty list.
+- scrollUntilVisible:
+    element:
+      text: "Copy yesterday"
+- tapOn: "Copy yesterday"
+- assertVisible: "Nothing to copy"
+- tapOn: "Not now"
+
+- scrollUntilVisible:
+    element:
+      text: "Pick a day"
+    direction: UP
+- evalScript: ${output.then = new Date(Date.now() - 24 * 60 * 60 * 1000)}
+- evalScript: ${output.day = output.then.getDate()}
+- tapOn: "Pick a day"
+- runFlow:
+    when:
+      true: ${new Date().getDate() == 1}
+    commands:
+      - tapOn: "Previous month"
+- tapOn: "${output.day} [A-Z][a-z]+ [0-9]{4}"
+- scrollUntilVisible:
+    element:
+      text: "Logged that day"
+- tapOn: "Add to Breakfast"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- hideKeyboard
+- tapOn: "Add Porridge oats"
+- tapOn: "Add 1 item"
+
+# Back on today, where the empty breakfast offers it.
+- scrollUntilVisible:
+    element:
+      text: "Today"
+    direction: UP
+- tapOn: "Today"
+- scrollUntilVisible:
+    element:
+      text: "Copy yesterday.s breakfast"
+    centerElement: true
+- tapOn: "Copy yesterday.s breakfast"
+- assertVisible: "The whole day.*"
+- tapOn: "Copy 1 food"
+
+- assertVisible: "Breakfast copied, 1 food"
+- tapOn: "Undo"
+- assertNotVisible: "Breakfast copied, 1 food"
+- scrollUntilVisible:
+    element:
+      text: "Copy yesterday.s breakfast"

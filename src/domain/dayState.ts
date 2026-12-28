@@ -206,6 +206,11 @@ function shortLabel(d: Date): string {
   return `${WEEKDAY[d.getDay()].slice(0, 3)} ${d.getDate()}`;
 }
 
+/** 'Friday 25 December'. */
+export function fullDate(d: Date): string {
+  return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`;
+}
+
 export function parseIso(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
   // Local parts, not Date.parse, which reads a bare date string as UTC.

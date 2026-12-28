@@ -2,9 +2,11 @@ import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
-import {ChevronRight, Cog, Plus, Scanner, TrendUp} from '../ui/icons';
+import {ChevronRight, Cog, Copy, Plus, Scanner, TrendUp} from '../ui/icons';
 import {MINUS, withThousands} from '../lib/format';
 import {Screen, useActionBarInset} from '../ui';
+import {foodCount} from '../domain/copy';
+import type {CopyMeal} from '../domain/copy';
 import UndoBar from '../ui/UndoBar';
 import {brand, type as type_, useTheme} from '../theme';
 import type {Palette} from '../theme';
@@ -30,7 +32,10 @@ type Props = {
   onStarter?: (id: string) => void;
   /** A logged food was tapped, to be changed or deleted. By its entry's id. */
   onFood?: (id: string) => void;
-  /** Something was just deleted, and can be put back. */
+  /** Yesterday's meals, to copy into today. A past day has none to offer. */
+  yesterday?: CopyMeal[];
+  onCopy?: (meal?: MealName) => void;
+  /** Something was just deleted or copied, and can be undone. */
   undo?: {message: string; action: string; onPress: () => void};
   /** The stepper either side of a past day's date, and the way back. */
   onPrevDay?: () => void;
@@ -64,6 +69,8 @@ export default function Today({
   onDay,
   onStarter,
   onFood,
+  yesterday,
+  onCopy,
   undo,
   onPrevDay,
   onNextDay,
@@ -284,6 +291,11 @@ export default function Today({
             <Text style={[type_.sectionTitle, {color: t.text}]}>
               {day.past ? 'Logged that day' : 'Logged today'}
             </Text>
+            {yesterday ? (
+              <Pressable onPress={() => onCopy?.()} accessibilityRole="button" hitSlop={10}>
+                <Text style={[styles.copyDay, {color: t.text}]}>Copy yesterday</Text>
+              </Pressable>
+            ) : null}
           </View>
 
           {day.meals.map(meal => (
@@ -305,9 +317,10 @@ export default function Today({
               </View>
 
               {meal.foods.length === 0 ? (
-                <Text style={[styles.mealEmpty, {color: t.textMuted}]}>
-                  Nothing yet
-                </Text>
+                <Nothing
+                  before={yesterday?.find(m => m.name === meal.name)}
+                  onCopy={() => onCopy?.(meal.name)}
+                />
               ) : (
                 meal.foods.map(food => (
                   <Pressable
@@ -362,5 +375,29 @@ export default function Today({
       </View>
       {undo ? <UndoBar {...undo} /> : null}
     </Screen>
+  );
+}
+
+/** A meal with nothing in it: what it had yesterday, or that there is nothing yet. */
+function Nothing({before, onCopy}: {before?: CopyMeal; onCopy: () => void}) {
+  const t = useTheme();
+  if (before === undefined) {
+    return <Text style={[styles.mealEmpty, {color: t.textMuted}]}>Nothing yet</Text>;
+  }
+  return (
+    <Pressable
+      onPress={onCopy}
+      accessibilityRole="button"
+      style={[styles.copy, {backgroundColor: t.fill}]}>
+      <Copy colour={t.text} size={16} />
+      <View style={styles.rowText}>
+        <Text style={[styles.copyLabel, {color: t.text}]}>
+          {`Copy yesterday’s ${before.name.toLowerCase()}`}
+        </Text>
+        <Text style={[styles.copySub, {color: t.textMuted}]}>
+          {`${foodCount(before.entries.length)} · ${withThousands(before.kcal)} kcal`}
+        </Text>
+      </View>
+    </Pressable>
   );
 }

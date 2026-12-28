@@ -105,6 +105,10 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | Q1b | Type macros that are nowhere near the calories | It says what they come to, offers that number, and still lets you save |
 | Q1c | Tap a quick add on Today | Its own numbers open, not an amount in grams. Save, move and delete all work |
 | Q1d | On an iPhone, with the keyboard open | The sheet scrolls, and Add can be reached |
+| C1 | Today → Copy yesterday, with nothing logged yesterday | Nothing to copy, with Log food and Not now |
+| C1a | Log a breakfast on yesterday, come back to today | The empty Breakfast offers it, with how many foods and calories |
+| C1b | Tap that → Copy | The same foods on today, at the same amounts. Undo takes them all back out |
+| C1c | Copy yesterday when Breakfast already has food | It says so, adds to it and replaces nothing |
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |

@@ -205,6 +205,20 @@ export function mmkvDiary(): DiaryStore {
       }
       write(storage, inserted(current(storage), entry, at));
     },
+
+    addAll: async entries => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      write(storage, [...current(storage), ...entries]);
+    },
+
+    removeAll: async ids => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      write(storage, current(storage).filter(e => !ids.includes(e.id)));
+    },
   };
 }
 

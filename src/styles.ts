@@ -492,6 +492,47 @@ export const sheetPage = StyleSheet.create({
   },
 });
 
+/* ---- src/ui/Tick.tsx ---- */
+export const tick = StyleSheet.create({
+  box: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+/* ---- src/screens/CopyDay.tsx ---- */
+export const copyDay = StyleSheet.create({
+  whole: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    height: 56,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    marginTop: 16,
+    marginBottom: 4,
+  },
+  wholeLabel: {...type_.bodyStrong, fontSize: 15.5, fontWeight: '700', flex: 1},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    minHeight: 64,
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  words: {flex: 1, gap: 2},
+  name: {...type_.bodyStrong, fontSize: 15.5},
+  already: {...type_.caption, fontSize: 12.5, fontWeight: '600'},
+  note: {marginTop: 14},
+  none: {...type_.body, lineHeight: 22, marginTop: 12},
+  actions: {gap: 8, marginTop: 18},
+});
+
 /* ---- src/screens/QuickAdd.tsx ---- */
 export const quickAdd = StyleSheet.create({
   // A row, because a Field takes its width from one.
@@ -1138,6 +1179,19 @@ export const today = StyleSheet.create({
     justifyContent: 'center',
   },
   mealEmpty: {...type_.caption, paddingBottom: 12},
+  copy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    minHeight: 52,
+    marginBottom: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+  },
+  copyDay: {...type_.bodyStrong, fontSize: 14},
+  copyLabel: {...type_.bodyStrong, fontSize: 14},
+  copySub: {...type_.caption, fontSize: 12.5},
   rowText: {flex: 1},
   actions: {
     position: 'absolute',
