@@ -108,6 +108,17 @@ export const addFood = StyleSheet.create({
   filter: {paddingHorizontal: 15, paddingVertical: 8, borderRadius: radius.pill},
   filterLabel: {...type_.caption, fontWeight: '600'},
   list: {paddingHorizontal: spacing.lg, paddingTop: 18},
+  ways: {flexDirection: 'row', gap: 8, paddingHorizontal: spacing.lg, marginTop: 16},
+  way: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  wayLabel: {...type_.bodyStrong, fontSize: 14},
   listHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -350,8 +361,11 @@ export const kit = StyleSheet.create({
   field: {flex: 1},
   fieldBox: {flexDirection: 'row', alignItems: 'center', marginTop: 6},
   fieldRing: {borderWidth: 2, borderColor: brand.lime},
+  /** Always there and usually clear, so nothing moves when it is coloured in. */
+  fieldEdge: {borderWidth: 1.5},
   fieldValueRequired: {fontWeight: '700'},
-  fieldValue: {...type_.body, flex: 1},
+  fieldHint: {fontWeight: '400'},
+  fieldValue: {...type_.body, flex: 1, minWidth: 0},
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -443,24 +457,31 @@ export const portionEdit = StyleSheet.create({
 
 /* ---- src/screens/EntryEdit.tsx ---- */
 export const entryEdit = StyleSheet.create({
-  /** Dark in both themes: a shadow over the screen, not a surface of its own. */
-  scrim: {flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,10,7,0.55)'},
-  head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
-  title: {...type_.sheetTitle, flex: 1},
-  close: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   caveat: {marginTop: 16},
   label: {marginTop: 18, marginBottom: 8},
   liveRow: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 18},
   live: {...type_.figureLg, fontSize: 26},
-  failed: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
-  failedText: {...type_.caption, fontSize: 13, lineHeight: 19},
   actions: {gap: 8, marginTop: 16},
+});
+
+/* ---- src/ui/SheetPage.tsx ---- */
+export const sheetPage = StyleSheet.create({
+  /** Dark in both themes: a shadow over the screen, not a surface of its own. */
+  scrim: {flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,10,7,0.55)'},
+  head: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
+  words: {flex: 1, gap: 3},
+  title: type_.sheetTitle,
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  /** As tall as what is in it, and no taller than what is left. */
+  body: {flexGrow: 0, flexShrink: 1},
+  problem: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
+  problemText: {...type_.caption, fontSize: 13, lineHeight: 19},
   delete: {
     height: 50,
     borderRadius: radius.pill,
@@ -469,6 +490,25 @@ export const entryEdit = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+});
+
+/* ---- src/screens/QuickAdd.tsx ---- */
+export const quickAdd = StyleSheet.create({
+  // A row, because a Field takes its width from one.
+  calories: {flexDirection: 'row', marginTop: 16},
+  macros: {flexDirection: 'row', gap: 8, marginTop: 12},
+  clash: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
+  clashText: {...type_.caption, fontSize: 13.5, lineHeight: 19},
+  clashAction: {
+    ...type_.caption,
+    fontSize: 13.5,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+    paddingTop: 8,
+  },
+  name: {flexDirection: 'row', marginTop: 12},
+  label: {marginTop: 16, marginBottom: 8},
+  actions: {gap: 8, marginTop: 18},
 });
 
 /* ---- src/ui/UndoBar.tsx ---- */
@@ -848,7 +888,9 @@ export const sheet = StyleSheet.create({
   tall: {height: '74%'},
   grab: {width: 38, height: 4, borderRadius: 99, alignSelf: 'center', marginBottom: 16},
   /** Takes the sheet's place in the column, so the panel still sits at the bottom. */
-  lift: {marginTop: 'auto'},
+  lift: {marginTop: 'auto', flexShrink: 1},
+  /** So a sheet with too much in it scrolls, rather than running off the top. */
+  shrinks: {flexShrink: 1},
 });
 
 /* ---- src/components/subjects.tsx ---- */

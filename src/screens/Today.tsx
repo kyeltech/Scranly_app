@@ -320,9 +320,11 @@ export default function Today({
                       <Text style={[type_.bodyStrong, {color: t.text}]}>
                         {food.name}
                       </Text>
-                      <Text style={[type_.caption, {color: t.textMuted}]}>
-                        {food.portion}
-                      </Text>
+                      {food.portion ? (
+                        <Text style={[type_.caption, {color: t.textMuted}]}>
+                          {food.portion}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
                     <ChevronRight colour={t.textFaint} size={14} />

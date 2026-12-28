@@ -42,6 +42,10 @@ describe('what you ate recently', () => {
     expect(new Set(foods.map(f => f.id)).size).toBe(2);
   });
 
+  it('leaves quick adds out: there is no food in one to eat again', () => {
+    expect(recentFrom([entry('Lunch out', '2026-09-16', {kind: 'quick'})], TODAY)).toEqual([]);
+  });
+
   it('is empty for somebody new', () => {
     expect(recentFrom([], TODAY)).toEqual([]);
   });

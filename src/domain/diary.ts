@@ -20,6 +20,8 @@ export type DiaryEntry = {
    * on the phone, and an entry never needs its food to be read (ADR-0014).
    */
   foodId?: string;
+  /** `quick` has numbers and no food behind it. Absent means a food. */
+  kind?: 'food' | 'quick';
   name: string;
   /** Who makes it, when the food came from a packet that said so. */
   brand?: string;

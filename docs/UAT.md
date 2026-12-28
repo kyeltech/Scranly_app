@@ -100,6 +100,11 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | E1a | The same, but type the amount and tap Save changes with the keyboard still open | The typed amount is what is saved |
 | E1b | Tap a logged food, choose another meal, save | It moves, and the calories do not change |
 | E1c | Tap a logged food → Delete from today → Undo | It goes, then comes back in the same place |
+| Q1 | Log food → Quick add → type all four numbers and a name → Add | One line on Today with Quick add under it, and the budget follows |
+| Q1a | The same, leaving fat blank | It names what is blank, and the button waits. A typed 0 is enough |
+| Q1b | Type macros that are nowhere near the calories | It says what they come to, offers that number, and still lets you save |
+| Q1c | Tap a quick add on Today | Its own numbers open, not an amount in grams. Save, move and delete all work |
+| Q1d | On an iPhone, with the keyboard open | The sheet scrolls, and Add can be reached |
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |

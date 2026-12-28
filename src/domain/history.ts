@@ -20,7 +20,9 @@ const MOST = 30;
 const keyOf = (e: DiaryEntry) => e.foodId ?? `logged-${e.name}|${e.brand ?? ''}`.toLowerCase();
 
 /** Every food in the log, once each and newest first, at the amount last had. */
-function foodsIn(entries: DiaryEntry[]): {food: FoodItem; date: string}[] {
+function foodsIn(diary: DiaryEntry[]): {food: FoodItem; date: string}[] {
+  // A quick add has no food in it to eat again.
+  const entries = diary.filter(e => e.kind !== 'quick');
   const counts = new Map<string, number>();
   for (const e of entries) {
     counts.set(keyOf(e), (counts.get(keyOf(e)) ?? 0) + 1);

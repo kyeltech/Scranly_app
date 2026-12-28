@@ -37,11 +37,12 @@ appId: com.scranly
 - assertVisible: "Was 152 kcal"
 - tapOn: "Save changes"
 
-# 1,815 less 228. The budget moved, not only the row.
+# The budget moved, not only the row.
 - assertNotVisible: "Save changes"
 - scrollUntilVisible:
     element:
-      text: "1,587"
+      # What was eaten, not what is left: the budget moves with the date.
+      text: "228 of .*"
     direction: UP
 - scrollUntilVisible:
     element:

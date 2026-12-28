@@ -32,6 +32,7 @@ export default function Sheet({
       style={[
         styles.sheet,
         tall ? styles.tall : null,
+        lift ? styles.shrinks : null,
         {
           backgroundColor: t.bg,
           borderTopColor: t.line,

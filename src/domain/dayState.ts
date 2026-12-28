@@ -126,7 +126,8 @@ function startersFrom(entries: DiaryEntry[]): Starter[] | undefined {
   const byName = new Map<string, {entry: DiaryEntry; count: number}>();
 
   for (const e of entries) {
-    if (e.meal !== 'Breakfast') {
+    // A quick add has no food in it to have again.
+    if (e.meal !== 'Breakfast' || e.kind === 'quick') {
       continue;
     }
     const seen = byName.get(e.name);

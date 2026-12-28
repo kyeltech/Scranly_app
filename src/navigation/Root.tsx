@@ -25,6 +25,7 @@ import PortionEdit from '../screens/PortionEdit';
 import {fromProduct, weighed} from '../readers/product';
 import type {Product} from '../readers/product';
 import EntryEdit from '../screens/EntryEdit';
+import QuickAdd from '../screens/QuickAdd';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -35,6 +36,7 @@ import LoadingScreen from '../components/LoadingScreen';
 import {dailyPlan} from '../domain/targets';
 import {dayMarksFrom, dayState} from '../domain/dayState';
 import type {DiaryEntry} from '../domain/diary';
+import type {Quick} from '../domain/quick';
 import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
 import {RELEASES, launch, noticeFor, releaseFor} from '../domain/releases';
@@ -97,6 +99,8 @@ export type RootParams = {
   Portion: {product?: Product; meal?: MealName} | undefined;
   /** Something already logged, by its entry's id. A sheet over Today. */
   EntryEdit: {id: string};
+  /** `stay` goes back to Add food, because foods are still picked there. */
+  QuickAdd: {meal: MealName; stay: boolean};
   DayPicker: undefined;
   WeighIn: undefined;
   ScalePhoto: undefined;
@@ -459,6 +463,13 @@ export default function Root({
     setEntries(current => current.map(e => (e.id === next.id ? next : e)));
   };
 
+  /** A quick add's numbers exist nowhere else, so it too waits for the store. */
+  const logQuick = async (quick: Quick, meal: MealName) => {
+    const entry: DiaryEntry = {...quick, id: newId(dayIso, 'quick'), date: dayIso, meal};
+    await diary.add(entry);
+    setEntries(current => [...current, entry]);
+  };
+
   const deleteEntry = async (entry: DiaryEntry) => {
     const at = entries.findIndex(e => e.id === entry.id);
     await diary.remove(entry.id);
@@ -601,6 +612,9 @@ export default function Root({
                 // Snack, so what you scan is a snack.
                 onScan={() => navigation.navigate('Scan', {meal})}
                 onCreate={() => navigation.navigate('CreateFood', {meal})}
+                onQuick={stay =>
+                  navigation.navigate('QuickAdd', {meal: meal ?? guessedMeal, stay})
+                }
                 onSoon={filter => navigation.navigate('ComingSoon', soonFor(filter))}
                 onAdd={items => {
                   log(items, meal);
@@ -777,11 +791,30 @@ export default function Root({
           options={{presentation: 'transparentModal', animation: 'fade'}}>
           {({navigation, route}: Props<'EntryEdit'>) => {
             const entry = entries.find(e => e.id === route.params.id);
+            const when = dayIso === todayIso ? 'today' : `on ${day.dateLabel}`;
             // Gone for the moment between a delete and the sheet closing.
+            if (entry?.kind === 'quick') {
+              return (
+                <QuickAdd
+                  entry={entry}
+                  meal={entry.meal}
+                  when={when}
+                  onClose={navigation.goBack}
+                  onSave={async (quick, meal) => {
+                    await saveEntry({...entry, ...quick, meal});
+                    navigation.goBack();
+                  }}
+                  onDelete={async () => {
+                    await deleteEntry(entry);
+                    navigation.goBack();
+                  }}
+                />
+              );
+            }
             return entry === undefined ? null : (
               <EntryEdit
                 entry={entry}
-                when={dayIso === todayIso ? 'today' : `on ${day.dateLabel}`}
+                when={when}
                 onClose={navigation.goBack}
                 onSave={async next => {
                   await saveEntry(next);
@@ -794,6 +827,25 @@ export default function Root({
               />
             );
           }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="QuickAdd"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'QuickAdd'>) => (
+            <QuickAdd
+              meal={route.params.meal}
+              onClose={navigation.goBack}
+              onSave={async (quick, meal) => {
+                await logQuick(quick, meal);
+                if (route.params.stay) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('Today');
+                }
+              }}
+            />
+          )}
         </Stack.Screen>
 
         {/* Over Today, not instead of it: you are picking a day to look at. */}
@@ -957,7 +1009,7 @@ export default function Root({
  */
 function asEntry(item: FoodItem, meal: MealName, date: string): DiaryEntry {
   return {
-    id: `${date}-${item.id}-${Math.random().toString(36).slice(2, 9)}`,
+    id: newId(date, item.id),
     date,
     foodId: item.id,
     name: item.name,
@@ -971,4 +1023,9 @@ function asEntry(item: FoodItem, meal: MealName, date: string): DiaryEntry {
     fibreG: item.fibreG,
     meal,
   };
+}
+
+/** Ids only have to differ. The day and the food are in them for reading a dump. */
+function newId(date: string, what: string): string {
+  return `${date}-${what}-${Math.random().toString(36).slice(2, 9)}`;
 }

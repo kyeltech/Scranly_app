@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import {Button, Screen, useActionBarInset} from '../ui';
-import {Barcode, Check, ChevronLeft, Close, Plus, SearchGlass} from '../ui/icons';
+import {Barcode, Check, ChevronLeft, Close, Pencil, Plus, SearchGlass} from '../ui/icons';
 import {withThousands} from '../lib/format';
 import {brand, type as type_, useTheme} from '../theme';
 import {searchFoods} from '../fixtures/foods';
@@ -62,6 +62,7 @@ export default function AddFood({
   onSoon,
   onScan,
   onCreate,
+  onQuick,
   onAdd,
   onOpenDetail,
   search = searchProducts,
@@ -82,6 +83,8 @@ export default function AddFood({
   onSoon?: (filter: string) => void;
   onScan?: () => void;
   onCreate?: () => void;
+  /** Numbers with no food. Told whether foods are picked, so they are not lost. */
+  onQuick?: (picked: boolean) => void;
   onAdd?: (items: FoodItem[]) => void;
   /** Tap a row to see the food in full before logging; the + still logs direct. */
   onOpenDetail?: (food: FoodItem) => void;
@@ -265,6 +268,25 @@ export default function AddFood({
         </View>
       )}
 
+      {searching ? null : (
+        <View style={styles.ways}>
+          <Pressable
+            onPress={() => onQuick?.(picked.length > 0)}
+            accessibilityRole="button"
+            style={[styles.way, {backgroundColor: t.fill}]}>
+            <Plus colour={t.text} size={16} />
+            <Text style={[styles.wayLabel, {color: t.text}]}>Quick add</Text>
+          </Pressable>
+          <Pressable
+            onPress={onCreate}
+            accessibilityRole="button"
+            style={[styles.way, {backgroundColor: t.fill}]}>
+            <Pencil colour={t.text} size={16} />
+            <Text style={[styles.wayLabel, {color: t.text}]}>Create a food</Text>
+          </Pressable>
+        </View>
+      )}
+
       <ScrollView
         contentContainerStyle={[styles.list, {paddingBottom: 106 + barInset}]}
         keyboardShouldPersistTaps="handled">
@@ -274,13 +296,7 @@ export default function AddFood({
           </Text>
           {searching ? (
             <Text style={[type_.caption, {color: t.textMuted}]}>Yours first</Text>
-          ) : (
-            <Pressable onPress={onCreate} accessibilityRole="button">
-              <Text style={[type_.bodyStrong, {color: t.text}]}>
-                Create a food
-              </Text>
-            </Pressable>
-          )}
+          ) : null}
         </View>
 
         {searching && remoteFailure ? (

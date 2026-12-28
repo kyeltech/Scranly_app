@@ -29,7 +29,7 @@ day. It gains three optional fields, which is why entries already on phones need
 | --- | --- | --- | --- |
 | `portionG` | number | Above 0. Absent when the weight is not known | Yes |
 | `foodId` | string | A soft link: the food may not be on the phone | Yes |
-| `kind` | `food` or `quick` | Absent means `food` | With quick add |
+| `kind` | `food` or `quick` | Absent means `food` | Yes |
 
 **SavedMeal** is new: `id`, `name` (not blank) and `items` (at least one, in order), under its own
 key, `meals`.
@@ -56,6 +56,13 @@ the list of foods somebody made.
 - A quick add cannot go into a saved meal. There is no food behind it to link to.
 - A food that never said what it weighs can be moved or deleted, but its amount cannot be changed.
   Millilitres are scaled as millilitres and never turned into a weight.
+
+## Quick add, as built
+
+It is never offered as a recent or frequent food, or as a breakfast to start the day with, for the
+same reason it cannot go into a saved meal. If the macros come to more than 20% and 30 kcal away
+from the calories, the app says so and still lets it be saved: labels round, and alcohol has
+calories that are none of the three.
 
 ## Editing and deleting, as built
 
