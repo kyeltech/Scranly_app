@@ -1,0 +1,73 @@
+# Making a meal, logging it with one tap, and saving one from Today.
+#
+# The amounts and the foods live in two different stores, so the relaunch in the
+# middle is the part no unit test can stand in for.
+appId: com.scranly
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Set up my targets"
+    commands:
+      - tapOn: "Set up my targets"
+      - tapOn: "Continue"
+      - tapOn: "Continue"
+      - tapOn: "See my targets"
+      - tapOn: "Start logging"
+
+- assertVisible: "Log food"
+- tapOn: "Add to Breakfast"
+- tapOn: "Meals"
+- assertVisible: "No saved meals yet"
+- tapOn: "Make a meal"
+- inputText: "Quick oats"
+- hideKeyboard
+- tapOn: "Add a food"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- hideKeyboard
+- tapOn: "Add Porridge oats"
+- tapOn: "Clear search"
+- tapOn: "Search foods and brands"
+- inputText: "milk"
+- hideKeyboard
+- tapOn: "Add Semi-skimmed milk"
+- tapOn: "Add 2 foods"
+- assertVisible: "Edit meal|Make a meal"
+- tapOn: "Save meal"
+- assertVisible: "YOUR MEALS"
+
+# Both stores, after the app has gone away and come back.
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Add to Breakfast"
+- tapOn: "Meals"
+- assertVisible: "Quick oats"
+- tapOn: "Log Quick oats"
+
+- assertVisible: "Quick oats logged, 2 foods"
+- assertVisible: "250 of .*"
+- scrollUntilVisible:
+    element:
+      text: "Semi-skimmed milk"
+
+# And the other way round: what is on Today, saved.
+- scrollUntilVisible:
+    element:
+      text: "Breakfast options"
+    centerElement: true
+- tapOn: "Breakfast options"
+- tapOn: "Save as a meal"
+- assertVisible: "Usual breakfast"
+- tapOn: "Save meal"
+- tapOn: "See it"
+- assertVisible: "Saved meal"
+- tapOn: "Edit"
+- tapOn: "Delete this meal"
+- tapOn: "Delete it"
+- assertVisible: "Log food"

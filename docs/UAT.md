@@ -109,6 +109,17 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | C1a | Log a breakfast on yesterday, come back to today | The empty Breakfast offers it, with how many foods and calories |
 | C1b | Tap that → Copy | The same foods on today, at the same amounts. Undo takes them all back out |
 | C1c | Copy yesterday when Breakfast already has food | It says so, adds to it and replaces nothing |
+| M1 | Log food → Meals, with none saved | It says so, and offers Make a meal |
+| M1a | Make a meal → Add a food → pick two → back on the form | Both are there with amounts. It asks for a name before it will save |
+| M1b | Meals → + beside it | Separate foods on Today, each editable. Undo takes them all out |
+| M1c | Meals → its name → another meal → Log | It lands there |
+| M1d | Edit it: change an amount, take a food out, save | The totals follow. With nothing left in it, it will not save |
+| M1e | Delete it → Keep it, then Delete it | It asks first. The foods and past days stay |
+| M2 | Today → the dots beside a meal → Save as a meal | Its foods, with a name filled in. A quick add is left out and it says why |
+| M3 | A saved meal → tap a food → change the calories → save | Every meal using it changes, and no past day does |
+| M3a | The same → Remove this food | It names what happens to each meal before you agree |
+| M4 | Make a meal → Add a food → scan something | It goes into the meal and not into today |
+| M5 | Swipe back from Today after logging anything | It does not go back to a finished form |
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |

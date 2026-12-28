@@ -1,6 +1,7 @@
 import React from 'react';
-import {ScrollView, Text, View} from 'react-native';
+import {Pressable, ScrollView, Text, View} from 'react-native';
 import {Button, Header, Screen} from '../ui';
+import {ChevronRight} from '../ui/icons';
 import {withThousands} from '../lib/format';
 import type {FoodItem} from '../domain/food';
 import {type as type_, useTheme} from '../theme';
@@ -13,19 +14,19 @@ import {myFoods as styles} from '../styles';
  * was to search for it while logging — which is no way to find out what you
  * had already made, or to notice the one you got wrong.
  *
- * A row opens nothing yet. Editing needs `replace` and `remove` on the food
- * store and neither exists, so the rows carry no chevron: a chevron is a
- * promise that something is behind it.
+ * A row opens the food, to correct it or take it out.
  */
 export default function MyFoods({
   foods = [],
   onBack,
   onCreate,
+  onFood,
 }: {
   /** As the store holds them, oldest first. */
   foods?: FoodItem[];
   onBack?: () => void;
   onCreate?: () => void;
+  onFood?: (id: string) => void;
 }) {
   const t = useTheme();
   // Newest first: the one you just made is the one you are looking for.
@@ -58,7 +59,12 @@ export default function MyFoods({
           </Text>
 
           {mine.map(item => (
-            <View key={item.id} style={[styles.row, {borderBottomColor: t.line}]}>
+            <Pressable
+              key={item.id}
+              onPress={() => onFood?.(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${item.name}`}
+              style={[styles.row, {borderBottomColor: t.line}]}>
               <View style={styles.rowText}>
                 <Text style={[type_.bodyStrong, {color: t.text}]}>{item.name}</Text>
                 <Text style={[styles.meta, {color: t.textMuted}]}>{item.meta}</Text>
@@ -69,7 +75,8 @@ export default function MyFoods({
               <Text style={[styles.kcal, {color: t.text}]}>
                 {withThousands(Math.round(item.kcal))}
               </Text>
-            </View>
+              <ChevronRight colour={t.textFaint} size={14} />
+            </Pressable>
           ))}
         </ScrollView>
       )}

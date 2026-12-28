@@ -83,6 +83,7 @@ export default function Scan({
   /** True when the barcode will not be found — the unhappy path, on demand. */
   missing = false,
   meal = 'Lunch',
+  forMeal = false,
   /** How a barcode becomes a product. Injected so a test need not touch the network. */
   lookup = lookupBarcode,
   onClose,
@@ -96,6 +97,8 @@ export default function Scan({
   stage?: ScanStage;
   missing?: boolean;
   meal?: string;
+  /** Scanning into a saved meal, so the found sheet does not ask when. */
+  forMeal?: boolean;
   lookup?: (barcode: string) => Promise<LookupResult>;
   onClose?: () => void;
   onAdd?: () => void;
@@ -353,6 +356,7 @@ export default function Scan({
               serving={serving}
               meal={chosenMeal}
               onMeal={setChosenMeal}
+              forMeal={forMeal}
               onServing={() => setStage('serving')}
               onAdd={() =>
                 onLog?.(fromProduct(shownProduct, serving), chosenMeal as MealName)

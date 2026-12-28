@@ -19,6 +19,26 @@ const MOST = 30;
 /** The food behind an entry. Its name and brand, on one logged before links were kept. */
 const keyOf = (e: DiaryEntry) => e.foodId ?? `logged-${e.name}|${e.brand ?? ''}`.toLowerCase();
 
+/** The food in an entry, at the amount logged. */
+export function foodOf(e: DiaryEntry): FoodItem {
+  return food({
+    id: keyOf(e),
+    name: e.name,
+    brand: e.brand,
+    portion: e.portion,
+    portionG: e.portionG,
+    kcal: e.kcal,
+    proteinG: e.proteinG,
+    carbsG: e.carbsG,
+    fatG: e.fatG,
+    fibreG: e.fibreG,
+  });
+}
+
+/** How many times a food has been logged. */
+export const timesLogged = (entries: DiaryEntry[], foodId: string): number =>
+  entries.filter(e => e.kind !== 'quick' && keyOf(e) === foodId).length;
+
 /** Every food in the log, once each and newest first, at the amount last had. */
 function foodsIn(diary: DiaryEntry[]): {food: FoodItem; date: string}[] {
   // A quick add has no food in it to eat again.
@@ -44,20 +64,7 @@ function foodsIn(diary: DiaryEntry[]): {food: FoodItem; date: string}[] {
     seen.add(id);
     out.push({
       date: e.date,
-      food: food({
-        id,
-        name: e.name,
-        brand: e.brand,
-        portion: e.portion,
-        portionG: e.portionG,
-        kcal: e.kcal,
-        proteinG: e.proteinG,
-        carbsG: e.carbsG,
-        fatG: e.fatG,
-        fibreG: e.fibreG,
-        yours: true,
-        logged: counts.get(id),
-      }),
+      food: {...foodOf(e), yours: true, logged: counts.get(id)},
     });
   }
   return out;

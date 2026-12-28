@@ -64,6 +64,16 @@ same reason it cannot go into a saved meal. If the macros come to more than 20% 
 from the calories, the app says so and still lets it be saved: labels round, and alcohol has
 calories that are none of the three.
 
+## Saved meals, as built
+
+The records are the ones above. Meals are written whole, because removing one food can change
+several and that has to happen together. Saving a meal writes any new foods first: if the meal then
+fails there is an unused food nobody sees, rather than a meal with a hole in it. A drink is kept in
+`servings` of its own millilitres, so 100 ml of a 200 ml glass is half a serving.
+
+A kept food's numbers are used wherever it is listed. The diary still has what was logged on the
+day, and offering that again in Recent would bring back a mistake somebody had corrected.
+
 ## Copying yesterday, as built
 
 Copies are new entries with no tie to the day they came from, written in one save, and undone in

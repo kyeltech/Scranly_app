@@ -16,7 +16,6 @@ import AddFood from '../screens/AddFood';
 import CreateFood from '../screens/CreateFood';
 import FoodDetail from '../screens/FoodDetail';
 import ServingGuide from '../screens/ServingGuide';
-import ComingSoon from '../screens/ComingSoon';
 import MyFoods from '../screens/MyFoods';
 import Scan from '../screens/Scan';
 import ScalePhoto from '../screens/ScalePhoto';
@@ -27,6 +26,18 @@ import type {Product} from '../readers/product';
 import EntryEdit from '../screens/EntryEdit';
 import QuickAdd from '../screens/QuickAdd';
 import CopyDay from '../screens/CopyDay';
+import EditFood from '../screens/EditFood';
+import MealAmount from '../screens/MealAmount';
+import MealForm from '../screens/MealForm';
+import MealMenu from '../screens/MealMenu';
+import SavedMeal from '../screens/SavedMeal';
+import SaveMeal from '../screens/SaveMeal';
+import ConfirmSheet from '../ui/ConfirmSheet';
+import {useSavedMeals} from './useSavedMeals';
+import type {Draft} from './useSavedMeals';
+import {amountOf, itemsFrom, mealFrom, removalNote, usedBy, withItem, withoutFood} from '../domain/meals';
+import type {MealFoods} from '../domain/meals';
+import {foodOf, timesLogged} from '../domain/history';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -38,7 +49,7 @@ import {dailyPlan} from '../domain/targets';
 import {dayMarksFrom, dayState} from '../domain/dayState';
 import type {DiaryEntry} from '../domain/diary';
 import type {Quick} from '../domain/quick';
-import {copiedMessage, copiesOf, dayBefore} from '../domain/copy';
+import {copiedMessage, copiesOf, dayBefore, foodCount} from '../domain/copy';
 import type {CopyMeal} from '../domain/copy';
 import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
@@ -49,7 +60,7 @@ import type {FoodItem, NewFood} from '../domain/food';
 import {kyel, kyelsGoal} from '../fixtures/profile';
 import {
   memoryDiary,
-  memoryFoods,
+  memoryFoods, memoryMeals,
   memorySeen,
   memoryStore,
   memoryWeight,
@@ -60,6 +71,7 @@ import {inserted} from '../store/diary';
 import type {DiaryStore} from '../store/diary';
 import type {SeenStore} from '../store/seen';
 import type {FoodStore} from '../store/foods';
+import type {MealStore} from '../store/meals';
 import type {Setup, SetupStore} from '../store/setup';
 import {stepDay} from '../fixtures/days';
 import {isoDate} from '../domain/calendar';
@@ -82,7 +94,6 @@ export type RootParams = {
   /** What a portion looks like, over the food it was opened from. */
   ServingGuide: {food: FoodItem; meal: MealName};
   /** Something designed and not built, said over the screen that asked for it. */
-  ComingSoon: {title: string; body: string; meanwhile?: string};
   /** The foods this person typed in themselves. */
   MyFoods: undefined;
   /**
@@ -90,7 +101,7 @@ export type RootParams = {
    * a meal, so does the meal.
    */
   CreateFood:
-    | {reading?: LabelReading; meal?: MealName; food?: FoodItem}
+    | {reading?: LabelReading; meal?: MealName; food?: FoodItem; forMeal?: boolean}
     | undefined;
   /**
    * One screen, three readers. Only the mode and the meal travel: the screen's
@@ -98,14 +109,27 @@ export type RootParams = {
    * stand-in walks to on a timer, and nothing navigates with them — a route
    * param no caller passes is a dead end dressed as a feature.
    */
-  Scan: {mode?: Mode; meal?: MealName} | undefined;
-  Portion: {product?: Product; meal?: MealName} | undefined;
+  Scan: {mode?: Mode; meal?: MealName; forMeal?: boolean} | undefined;
+  Portion: {product?: Product; meal?: MealName; forMeal?: boolean} | undefined;
   /** Something already logged, by its entry's id. A sheet over Today. */
   EntryEdit: {id: string};
   /** `stay` goes back to Add food, because foods are still picked there. */
   QuickAdd: {meal: MealName; stay: boolean};
   /** Yesterday, to copy into today. The meal is the one it was opened from. */
   CopyDay: {meal?: MealName} | undefined;
+  /** A saved meal, by id, and the part of the day it would be logged to. */
+  Meal: {id: string; to: MealName};
+  /** These three work on the draft, which is state here and not a param. */
+  MealForm: undefined;
+  MealPick: undefined;
+  MealAmount: {foodId: string};
+  MealDelete: {id: string};
+  /** The dots beside a meal on Today, and what they can do with it. */
+  MealMenu: {meal: MealName};
+  SaveMeal: {meal: MealName};
+  /** `inMeal` is the saved meal it was opened from, which may go with it. */
+  EditFood: {id: string; inMeal?: string};
+  RemoveFood: {id: string; inMeal?: string};
   DayPicker: undefined;
   WeighIn: undefined;
   ScalePhoto: undefined;
@@ -117,42 +141,12 @@ export type RootParams = {
 
 const Stack = createNativeStackNavigator<RootParams>();
 
-/**
- * The one thing on Add food that is drawn and not built. Named rather than
- * 'coming soon', and with what to do meanwhile, because the person tapping it
- * is mid-task and wanted something.
- */
-const SOON: Record<string, {title: string; body: string; meanwhile?: string}> = {
-  Meals: {
-    title: 'Saved meals',
-    body:
-      'Not built yet. A meal will remember a set of foods you log together — ' +
-      'porridge, milk and a banana as one tap.',
-    meanwhile:
-      'Until then, log them one at a time. They stay at the top of Recent, ' +
-      'which is two taps each.',
-  },
-};
-
-/**
- * Which sheet an unbuilt filter gets. Keyed by the filter, because the tap used
- * to arrive with its name and be thrown away: a second unbuilt tab would have
- * shown the saved-meals copy and been wrong about what it was promising.
- */
-function soonFor(filter: string) {
-  return (
-    SOON[filter] ?? {
-      title: filter,
-      body: `Not built yet. ${filter} is drawn on Add food, with nothing behind the tab.`,
-      meanwhile: 'Search, or use Recent and Yours, which are both live.',
-    }
-  );
-}
-
 /** The last thing done to the diary, and the way back from it. */
 type Undoable = {
   /** 'Porridge oats deleted'. */
   done: string;
+  /** 'Undo', unless there is something better to offer. */
+  action?: string;
   /** What it says when the way back did not work either. */
   stuck: string;
   back: () => Promise<void>;
@@ -194,6 +188,7 @@ export default function Root({
   beta = app.beta,
   canSend = configured,
   foods: givenFoods,
+  meals: givenMeals,
   weight: givenWeight,
   now,
   initialRoute,
@@ -223,8 +218,10 @@ export default function Root({
    * Comes from the endpoint constant; injected so a test need not have one.
    */
   canSend?: boolean;
-  /** The foods this person created. */
+  /** The foods kept on the phone. */
   foods?: FoodStore;
+  /** The saved meals, which link to those foods. */
+  meals?: MealStore;
   /** The weigh-ins, from which the trend and the current weight are read. */
   weight?: WeightStore;
   /**
@@ -248,23 +245,21 @@ export default function Root({
   const [seenFallback] = useState(memorySeen);
   const seen = givenSeen ?? seenFallback;
 
-  /** The foods made here, so Add food can offer them back. */
-  const [created, setCreated] = useState<FoodItem[]>(() => foods.peek?.() ?? []);
+  const [mealsFallback] = useState(memoryMeals);
+  const saved = useSavedMeals(foods, givenMeals ?? mealsFallback);
+  /** The meal being made or changed, from the form to the screens over it. */
+  const [draft, setDraft] = useState<Draft>({name: '', items: [], extra: []});
+  const pool = [...saved.foods, ...draft.extra];
+  const drafted = mealFrom({id: draft.id ?? '', name: draft.name, items: draft.items}, pool);
 
-  useEffect(() => {
-    let live = true;
-    foods
-      .read()
-      .catch(() => [])
-      .then(made => {
-        if (live) {
-          setCreated(made);
-        }
-      });
-    return () => {
-      live = false;
-    };
-  }, [foods]);
+  /** One already in the meal stays as it is: its amount may have been changed. */
+  const addToDraft = (picked: FoodItem[]) =>
+    setDraft(current => {
+      const known = [...saved.foods, ...current.extra];
+      const fresh = picked.filter(f => !current.items.some(i => i.foodId === f.id));
+      const {items, extra} = itemsFrom(fresh, known);
+      return {...current, items: [...current.items, ...items], extra: [...current.extra, ...extra]};
+    });
 
   /**
    * The saved setup: `undefined` while the store is being read, `null` once it
@@ -496,14 +491,28 @@ export default function Root({
     });
   };
 
-  /** Copied in one write, so it cannot end up half done. */
-  const copyMeals = async (meals: CopyMeal[]) => {
+  const copyMeals = (meals: CopyMeal[]) => {
     const copies = copiesOf(meals.flatMap(m => m.entries), todayIso, () => newId(todayIso, 'copy'));
-    const ids = copies.map(e => e.id);
-    await diary.addAll(copies);
-    setEntries(current => [...current, ...copies]);
+    return logTogether(
+      copies,
+      copiedMessage(meals.map(m => m.name), copies.length, yesterday.meals.length),
+    );
+  };
+
+  /** One entry per food, with no link back to the meal (ADR-0014). */
+  const logMeal = (meal: MealFoods, to: MealName) =>
+    logTogether(
+      meal.foods.map(f => asEntry(f, to, dayIso)),
+      `${meal.name} logged, ${foodCount(meal.foods.length)}`,
+    );
+
+  /** Logged in one write, so it cannot end up half done, and undone in one. */
+  const logTogether = async (added: DiaryEntry[], done: string) => {
+    const ids = added.map(e => e.id);
+    await diary.addAll(added);
+    setEntries(current => [...current, ...added]);
     setUndoable({
-      done: copiedMessage(meals.map(m => m.name), copies.length, yesterday.meals.length),
+      done,
       stuck: 'Could not take those out',
       back: async () => {
         await diary.removeAll(ids);
@@ -514,7 +523,7 @@ export default function Root({
 
   const undo = undoable && {
     message: undoable.failed ? undoable.stuck : undoable.done,
-    action: undoable.failed ? 'Try again' : 'Undo',
+    action: undoable.failed ? 'Try again' : (undoable.action ?? 'Undo'),
     onPress: () => {
       undoable
         .back()
@@ -615,6 +624,7 @@ export default function Root({
               // Only on today: on a past day 'yesterday' would mean two things.
               yesterday={dayIso === todayIso ? yesterday.meals : undefined}
               onCopy={meal => navigation.navigate('CopyDay', {meal})}
+              onMenu={meal => navigation.navigate('MealMenu', {meal})}
               onFood={id => navigation.navigate('EntryEdit', {id})}
               undo={undo}
               onSettings={() => navigation.navigate('Settings')}
@@ -635,7 +645,9 @@ export default function Root({
             const meal = route.params?.meal ?? guessedMeal;
             return (
               <AddFood
-                created={created}
+                created={saved.created}
+                kept={saved.foods}
+                meals={saved.meals.map(m => mealFrom(m, saved.foods)).filter(m => m.foods.length > 0)}
                 entries={entries}
                 today={today}
                 meal={meal}
@@ -647,7 +659,17 @@ export default function Root({
                 onQuick={stay =>
                   navigation.navigate('QuickAdd', {meal: meal ?? guessedMeal, stay})
                 }
-                onSoon={filter => navigation.navigate('ComingSoon', soonFor(filter))}
+                onLogMeal={async (one, stay) => {
+                  await logMeal(one, meal);
+                  if (!stay) {
+                    navigation.goBack();
+                  }
+                }}
+                onOpenMeal={id => navigation.navigate('Meal', {id, to: meal})}
+                onMakeMeal={() => {
+                  setDraft({name: '', items: [], extra: []});
+                  navigation.navigate('MealForm');
+                }}
                 onAdd={items => {
                   log(items, meal);
                   navigation.goBack();
@@ -699,7 +721,7 @@ export default function Root({
               onLog={(item, chosen) => {
                 log([item], chosen);
                 // Logged: back to Today, the job the tap started is finished.
-                navigation.navigate('Today');
+                navigation.popTo('Today');
               }}
             />
           )}
@@ -720,7 +742,7 @@ export default function Root({
                 // portion weighs nothing it can name, and then the food goes
                 // back unchanged rather than wrongly.
                 const scaled = scaleTo(route.params.food, grams);
-                navigation.navigate('FoodDetail', {
+                navigation.popTo('FoodDetail', {
                   food: scaled ?? route.params.food,
                   meal: route.params.meal,
                 });
@@ -732,22 +754,11 @@ export default function Root({
         <Stack.Screen name="MyFoods">
           {({navigation}: Props<'MyFoods'>) => (
             <MyFoods
-              foods={created}
+              // Counted from the diary: the food itself never knew.
+              foods={saved.created.map(f => ({...f, logged: timesLogged(entries, f.id)}))}
+              onFood={id => navigation.navigate('EditFood', {id})}
               onBack={navigation.goBack}
               onCreate={() => navigation.navigate('CreateFood', {meal: guessedMeal})}
-            />
-          )}
-        </Stack.Screen>
-
-        <Stack.Screen
-          name="ComingSoon"
-          options={{presentation: 'transparentModal', animation: 'fade'}}>
-          {({navigation, route}: Props<'ComingSoon'>) => (
-            <ComingSoon
-              title={route.params.title}
-              body={route.params.body}
-              meanwhile={route.params.meanwhile}
-              onClose={navigation.goBack}
             />
           )}
         </Stack.Screen>
@@ -767,7 +778,7 @@ export default function Root({
                   : undefined
               }
               onBack={navigation.goBack}
-              onScanLabel={() => navigation.navigate('Scan', {mode: 'label'})}
+              onScanLabel={() => navigation.navigate('Scan', {...route.params, mode: 'label'})}
               onSave={(form: NewFood) => {
                 const made = fromForm(form);
                 if (made === undefined) {
@@ -775,19 +786,24 @@ export default function Root({
                   // what was typed rather than closing on a silent discard.
                   return;
                 }
-                // Kept and logged: you typed it in because you are eating it.
-                setCreated(current => [...current, made]);
-                foods.add(made).catch((error: unknown) => {
+                saved.keep(made).catch((error: unknown) => {
                   console.warn(
                     `[scranly] ${made.name} could not be saved to your foods: ${String(error)}`,
                   );
                 });
+                if (route.params?.forMeal) {
+                  // For a saved meal, so it goes in that and not in the day.
+                  addToDraft([made]);
+                  navigation.popTo('MealForm');
+                  return;
+                }
+                // Logged as well as kept: you typed it in because you are eating it.
                 log([made], route.params?.meal ?? guessedMeal);
                 // All the way back to Today, not to Add food. The food is
                 // kept and it is logged, so the job that opened this screen is
                 // finished — landing on the list you came through would read
                 // as though it had not been.
-                navigation.navigate('Today');
+                navigation.popTo('Today');
               }}
             />
           )}
@@ -801,19 +817,40 @@ export default function Root({
               // section and it is a snack (PRD flow 3). The found sheet can still
               // switch it. A bare scan from Today falls back to the clock.
               meal={route.params?.meal ?? guessedMeal}
+              forMeal={route.params?.forMeal}
               onClose={navigation.goBack}
               onAdd={navigation.goBack}
               onLog={(item, meal) => {
+                if (route.params?.forMeal) {
+                  addToDraft([item]);
+                  navigation.popTo('MealForm');
+                  return;
+                }
                 log([item], meal);
                 navigation.goBack();
               }}
+              // The meal and what it is for travel on, so a pack nobody has
+              // scanned before still lands where this one was going.
               onCreateFromLabel={reading =>
-                navigation.navigate('CreateFood', {reading})
+                navigation.navigate('CreateFood', {
+                  reading,
+                  meal: route.params?.meal,
+                  forMeal: route.params?.forMeal,
+                })
               }
               onWeighPortion={(product, weighMeal) =>
-                navigation.navigate('Portion', {product, meal: weighMeal})
+                navigation.navigate('Portion', {
+                  product,
+                  meal: weighMeal,
+                  forMeal: route.params?.forMeal,
+                })
               }
-              onTypeItIn={() => navigation.navigate('CreateFood')}
+              onTypeItIn={() =>
+                navigation.navigate('CreateFood', {
+                  meal: route.params?.meal,
+                  forMeal: route.params?.forMeal,
+                })
+              }
             />
           )}
         </Stack.Screen>
@@ -861,6 +898,226 @@ export default function Root({
           }}
         </Stack.Screen>
 
+        <Stack.Screen name="Meal">
+          {({navigation, route}: Props<'Meal'>) => {
+            const meal = saved.meals.find(m => m.id === route.params.id);
+            // Gone for the moment between a delete and this screen closing.
+            return meal === undefined ? null : (
+              <SavedMeal
+                meal={mealFrom(meal, saved.foods)}
+                to={route.params.to}
+                onBack={navigation.goBack}
+                onFood={id => navigation.navigate('EditFood', {id, inMeal: meal.id})}
+                onEdit={() => {
+                  setDraft({...meal, extra: []});
+                  navigation.navigate('MealForm');
+                }}
+                onLog={async to => {
+                  await logMeal(mealFrom(meal, saved.foods), to);
+                  navigation.popTo('Today');
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen name="MealForm">
+          {({navigation}: Props<'MealForm'>) => (
+            <MealForm
+              meal={drafted}
+              isNew={draft.id === undefined}
+              fixed={draft.items
+                .filter(item => amountOf(item, pool) === undefined)
+                .map(item => item.foodId)}
+              onBack={navigation.goBack}
+              onName={name => setDraft(current => ({...current, name}))}
+              onAdd={() => navigation.navigate('MealPick')}
+              onAmount={foodId => navigation.navigate('MealAmount', {foodId})}
+              onTakeOut={foodId =>
+                setDraft(current => ({
+                  ...current,
+                  items: current.items.filter(i => i.foodId !== foodId),
+                }))
+              }
+              onSave={async () => {
+                await saved.save(draft);
+                navigation.goBack();
+              }}
+              onDelete={() =>
+                draft.id && navigation.navigate('MealDelete', {id: draft.id})
+              }
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="MealPick" options={{presentation: 'modal'}}>
+          {({navigation}: Props<'MealPick'>) => (
+            <AddFood
+              forMeal
+              created={saved.created}
+              kept={saved.foods}
+              entries={entries}
+              today={today}
+              onBack={navigation.goBack}
+              onScan={() => navigation.navigate('Scan', {forMeal: true})}
+              onAdd={picked => {
+                addToDraft(picked);
+                navigation.goBack();
+              }}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="MealAmount"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'MealAmount'>) => {
+            const {foodId} = route.params;
+            const item = draft.items.find(i => i.foodId === foodId);
+            const amount = item && amountOf(item, pool);
+            const at = (value: number) => withItem(draft.items, foodId, value, pool);
+            return amount === undefined ? null : (
+              <MealAmount
+                name={drafted.foods.find(f => f.id === foodId)?.name ?? ''}
+                inMeal={draft.name}
+                amount={amount}
+                at={value =>
+                  mealFrom({...drafted, items: at(value)}, pool).foods.find(f => f.id === foodId)
+                }
+                onClose={navigation.goBack}
+                onUse={value => {
+                  setDraft(current => ({...current, items: at(value)}));
+                  navigation.goBack();
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="MealDelete"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'MealDelete'>) => (
+            <ConfirmSheet
+              title={`Delete ${saved.meals.find(m => m.id === route.params.id)?.name ?? 'this meal'}?`}
+              body="The meal goes. The foods in it stay in your foods."
+              stays="Days you logged it on keep every food and number."
+              warning="This cannot be undone."
+              yes="Delete it"
+              onNo={navigation.goBack}
+              onYes={async () => {
+                await saved.remove(route.params.id);
+                // This sheet, the form and the meal itself, none of which has
+                // anything left to be about.
+                navigation.pop(3);
+              }}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="MealMenu"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'MealMenu'>) => {
+            const {meal} = route.params;
+            const shown = day.meals.find(m => m.name === meal);
+            return shown === undefined ? null : (
+              <MealMenu
+                meal={shown}
+                before={
+                  dayIso === todayIso ? yesterday.meals.find(m => m.name === meal) : undefined
+                }
+                onClose={navigation.goBack}
+                // In place of the menu, so closing what it opens is back on Today.
+                onSave={() => navigation.replace('SaveMeal', {meal})}
+                onCopy={() => navigation.replace('CopyDay', {meal})}
+                onAdd={() => navigation.replace('AddFood', {meal})}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="SaveMeal"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'SaveMeal'>) => {
+            const {meal: from} = route.params;
+            const logged = entries.filter(e => e.date === dayIso && e.meal === from);
+            const {items, extra} = itemsFrom(
+              logged.filter(e => e.kind !== 'quick').map(foodOf),
+              saved.foods,
+            );
+            return (
+              <SaveMeal
+                from={from}
+                when={dayIso === todayIso ? 'today’s' : `${day.dateLabel}’s`}
+                meal={mealFrom({id: '', name: '', items}, [...saved.foods, ...extra])}
+                leftOut={logged.filter(e => e.kind === 'quick').map(e => e.name)}
+                onClose={navigation.goBack}
+                onSave={async name => {
+                  const made = await saved.save({name, items, extra});
+                  navigation.goBack();
+                  setUndoable({
+                    done: `${made.name} saved`,
+                    action: 'See it',
+                    stuck: `Could not open ${made.name}`,
+                    back: async () => nav.navigate('Meal', {id: made.id, to: from}),
+                  });
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen name="EditFood">
+          {({navigation, route}: Props<'EditFood'>) => {
+            const food = saved.foods.find(f => f.id === route.params.id);
+            return food === undefined ? null : (
+              <EditFood
+                food={food}
+                logged={timesLogged(entries, food.id)}
+                uses={usedBy(saved.meals, food.id).length}
+                onBack={navigation.goBack}
+                onSave={async next => {
+                  await saved.correct(next);
+                  navigation.goBack();
+                }}
+                onRemove={() => navigation.navigate('RemoveFood', route.params)}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="RemoveFood"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'RemoveFood'>) => {
+            const {id, inMeal} = route.params;
+            const food = saved.foods.find(f => f.id === id);
+            const uses = usedBy(saved.meals, id).length;
+            return food === undefined ? null : (
+              <ConfirmSheet
+                title={`Remove ${food.name}?`}
+                body={
+                  uses === 0
+                    ? 'It goes from your foods.'
+                    : `It goes from your foods, and from the ${uses === 1 ? 'saved meal that uses it' : `${uses} saved meals that use it`}.`
+                }
+                stays="The times you have already logged it stay in the diary, with their numbers."
+                warning={removalNote(saved.meals, id) ?? 'This cannot be undone.'}
+                yes="Remove it"
+                onNo={navigation.goBack}
+                onYes={async () => {
+                  const left = withoutFood(saved.meals, id);
+                  await saved.removeFood(id);
+                  // Past the meal as well, when it went along with its last food.
+                  navigation.pop(inMeal && !left.some(m => m.id === inMeal) ? 3 : 2);
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
         <Stack.Screen
           name="CopyDay"
           options={{presentation: 'transparentModal', animation: 'fade'}}>
@@ -891,7 +1148,7 @@ export default function Root({
                 if (route.params.stay) {
                   navigation.goBack();
                 } else {
-                  navigation.navigate('Today');
+                  navigation.popTo('Today');
                 }
               }}
             />
@@ -932,13 +1189,16 @@ export default function Root({
                   navigation.goBack();
                   return;
                 }
-                log(
-                  [fromProduct(weighedProduct, weighed(weighedProduct, grams))],
-                  route.params?.meal ?? guessedMeal,
-                );
+                const item = fromProduct(weighedProduct, weighed(weighedProduct, grams));
+                if (route.params?.forMeal) {
+                  addToDraft([item]);
+                  navigation.popTo('MealForm');
+                  return;
+                }
+                log([item], route.params?.meal ?? guessedMeal);
                 // Back to Today, where the portion now is — not to the
                 // scanner, which would read as though nothing had happened.
-                navigation.navigate('Today');
+                navigation.popTo('Today');
               }}
             />
           )}
@@ -1003,7 +1263,7 @@ export default function Root({
               targetsKcal={targets.kcal}
               goalKg={goal.targetWeightKg}
               goalDate={goalDate}
-              foodsAdded={created.length}
+              foodsAdded={saved.created.length}
               onBack={navigation.goBack}
               activity={profile.activity}
               onGoal={() => navigation.navigate('Onboarding', {step: 'goal'})}

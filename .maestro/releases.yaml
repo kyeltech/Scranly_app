@@ -56,7 +56,7 @@ appId: com.scranly
       - assertVisible: "WHAT WOULD YOU LOVE TO SEE"
       # Nothing picked and nothing written: the button says what is missing.
       - assertVisible: "Pick one, or write a line"
-      - tapOn: "Saved meals"
+      - tapOn: "Recipes"
       - assertVisible: "Send"
       # Stop there: pressing it would post real feedback from a test run.
       - tapOn: "Back"

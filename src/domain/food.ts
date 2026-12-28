@@ -133,6 +133,33 @@ export function fromForm(fields: NewFood): FoodItem | undefined {
   });
 }
 
+/**
+ * A food corrected from the form, still the same food.
+ *
+ * The form asks in grams. A food sold by the glass or the cube shows a blank
+ * there, and leaving it blank keeps the serving it had.
+ */
+export function correctFood(was: FoodItem, fields: NewFood): FoodItem | undefined {
+  const now = fromForm(fields);
+  if (now === undefined) {
+    return undefined;
+  }
+  const kept = fields.servingG.trim() === '';
+  return food({
+    ...was,
+    name: now.name,
+    brand: now.brand,
+    portion: kept ? was.portion : now.portion,
+    portionG: kept ? was.portionG : Number.parseFloat(fields.servingG),
+    kcal: now.kcal,
+    proteinG: now.proteinG,
+    carbsG: now.carbsG,
+    fatG: now.fatG,
+    // The rest of the panel was for the old numbers, and nobody has checked it.
+    more: undefined,
+  });
+}
+
 function orZero(text: string): number {
   const n = Number.parseFloat(text);
   return Number.isFinite(n) ? n : 0;

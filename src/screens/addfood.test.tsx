@@ -279,37 +279,3 @@ describe('your own foods', () => {
     expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({name: 'Skipjack tuna'})]);
   });
 });
-
-/**
- * Saved meals is designed and not built, and the chip sits in a row of three
- * that work. Tapping it mid-search is a commitment, so it says what the thing
- * is rather than switching the list to an empty one — which is what it used to
- * do, and read as a bug.
- */
-describe('a filter that is not built', () => {
-  it('asks for the sheet rather than showing an empty list', async () => {
-    const onSoon = jest.fn();
-    await render(<AddFood onSoon={onSoon} />);
-
-    await fireEvent.press(screen.getByText('Meals'));
-
-    expect(onSoon).toHaveBeenCalledWith('Meals');
-  });
-
-  it('leaves the list on what it was showing', async () => {
-    await render(<AddFood onSoon={jest.fn()} />);
-
-    await fireEvent.press(screen.getByText('Meals'));
-
-    // Still the recent list behind the sheet.
-    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
-  });
-
-  it('keeps the chips that do work switching the list', async () => {
-    await render(<AddFood onSoon={jest.fn()} />);
-
-    await fireEvent.press(screen.getByText('My foods'));
-
-    expect(screen.getByText(/YOUR OWN|MY FOODS/i)).toBeTruthy();
-  });
-});

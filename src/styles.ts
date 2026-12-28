@@ -459,8 +459,6 @@ export const portionEdit = StyleSheet.create({
 export const entryEdit = StyleSheet.create({
   caveat: {marginTop: 16},
   label: {marginTop: 18, marginBottom: 8},
-  liveRow: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 18},
-  live: {...type_.figureLg, fontSize: 26},
   actions: {gap: 8, marginTop: 16},
 });
 
@@ -531,6 +529,159 @@ export const copyDay = StyleSheet.create({
   note: {marginTop: 14},
   none: {...type_.body, lineHeight: 22, marginTop: 12},
   actions: {gap: 8, marginTop: 18},
+});
+
+/* ---- src/ui/Totals.tsx ---- */
+export const totals = StyleSheet.create({
+  row: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 16},
+  kcal: {...type_.figureLg, fontSize: 26},
+});
+
+/* ---- src/ui/ConfirmSheet.tsx ---- */
+export const confirmSheet = StyleSheet.create({
+  body: {...type_.body, fontSize: 15, lineHeight: 22, marginTop: 10},
+  stays: {...type_.body, fontSize: 14, lineHeight: 21, marginTop: 10},
+  actions: {gap: 8, marginTop: 18},
+  /** The one solid red button. The same in both themes, so white reads on it. */
+  yes: {
+    height: 56,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#B23F36',
+  },
+  yesLabel: {color: '#FFFFFF'},
+});
+
+/* ---- src/screens/MealList.tsx ---- */
+export const mealList = StyleSheet.create({
+  empty: {alignItems: 'center', paddingTop: 38},
+  tile: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {...type_.cardTitle, fontSize: 19, marginTop: 18},
+  emptyBody: {
+    ...type_.body,
+    fontSize: 14.5,
+    lineHeight: 21,
+    marginTop: 8,
+    paddingHorizontal: 18,
+    textAlign: 'center',
+  },
+  make: {alignSelf: 'stretch', marginTop: 26},
+  more: {marginTop: 16},
+  hint: {...type_.caption, lineHeight: 19, marginTop: 14, textAlign: 'center'},
+});
+
+/* ---- src/screens/SavedMeal.tsx ---- */
+export const savedMeal = StyleSheet.create({
+  edit: {
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editLabel: {...type_.bodyStrong, fontSize: 14},
+  body: {paddingHorizontal: spacing.lg, paddingTop: 20},
+  name: {...type_.productTitle, fontSize: 26, letterSpacing: -0.6},
+  label: {marginTop: 20, marginBottom: 6},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 58,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  words: {flex: 1, gap: 2},
+  note: {...type_.caption, lineHeight: 19, marginTop: 14},
+  actions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});
+
+/* ---- src/screens/MealForm.tsx ---- */
+export const mealForm = StyleSheet.create({
+  body: {paddingHorizontal: spacing.lg, paddingTop: 20},
+  name: {flexDirection: 'row'},
+  missing: {...type_.caption, fontWeight: '600', marginTop: 8},
+  label: {marginTop: 20},
+  none: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  noneText: {...type_.body, fontSize: 14, lineHeight: 20, textAlign: 'center'},
+  amount: {
+    height: 36,
+    paddingHorizontal: 13,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  amountLabel: {...type_.bodyStrong, fontSize: 14},
+  out: {width: 34, height: 34, alignItems: 'center', justifyContent: 'center'},
+  add: {marginTop: 14},
+  delete: {marginTop: 24},
+});
+
+/* ---- src/screens/MealAmount.tsx ---- */
+export const mealAmount = StyleSheet.create({
+  actions: {marginTop: 16},
+});
+
+/* ---- src/screens/MealMenu.tsx ---- */
+export const mealMenu = StyleSheet.create({
+  rows: {marginTop: 10},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    minHeight: 66,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tile: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  words: {flex: 1, gap: 2},
+  label: {...type_.bodyStrong, fontSize: 15.5},
+});
+
+/* ---- src/screens/SaveMeal.tsx ---- */
+export const saveMeal = StyleSheet.create({
+  name: {flexDirection: 'row', marginTop: 16},
+  missing: {...type_.caption, fontWeight: '600', marginTop: 8},
+  label: {marginTop: 18},
+  note: {marginTop: 14},
+  actions: {marginTop: 16},
+});
+
+/* ---- src/screens/EditFood.tsx ---- */
+export const editFood = StyleSheet.create({
+  body: {paddingHorizontal: spacing.lg, paddingTop: 12},
+  lede: {...type_.caption, lineHeight: 19},
+  row: {flexDirection: 'row', gap: 10, marginTop: 14},
+  uses: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 18},
+  usesText: {lineHeight: 19},
+  remove: {marginTop: 14},
 });
 
 /* ---- src/screens/QuickAdd.tsx ---- */
@@ -1178,6 +1329,7 @@ export const today = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  mealMenu: {width: 30, height: 30, alignItems: 'center', justifyContent: 'center'},
   mealEmpty: {...type_.caption, paddingBottom: 12},
   copy: {
     flexDirection: 'row',

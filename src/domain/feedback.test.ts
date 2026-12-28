@@ -20,7 +20,7 @@ describe('whether there is anything to send', () => {
   });
 
   it('is not empty on one tap alone', () => {
-    expect(isEmpty({...nothing, wants: ['Saved meals']})).toBe(false);
+    expect(isEmpty({...nothing, wants: ['Recipes']})).toBe(false);
   });
 
   it('is not empty on one sentence alone', () => {
@@ -41,9 +41,9 @@ describe('the subject', () => {
 // Still built, for the one way out that needs no network: the clipboard.
 describe('the body', () => {
   it('lists the picks, because a list is what makes them countable', () => {
-    const body = bodyFor({...nothing, wants: ['Saved meals', 'Water']}, '1.0 (4)');
+    const body = bodyFor({...nothing, wants: ['Recipes', 'Water']}, '1.0 (4)');
 
-    expect(body).toContain('Would love to see\n  Saved meals\n  Water');
+    expect(body).toContain('Would love to see\n  Recipes\n  Water');
   });
 
   it('keeps their words whole, under the question they answer', () => {
@@ -117,7 +117,7 @@ describe('the payload', () => {
 
 describe('the things to pick from', () => {
   it('offers the unbuilt things, so the taps mean something', () => {
-    expect(WANTS).toContain('Saved meals');
+    expect(WANTS).toContain('Recipes');
     expect(WANTS).toContain('Export everything');
   });
 

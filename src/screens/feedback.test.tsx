@@ -53,7 +53,7 @@ describe('sending', () => {
   it('counts the taps on the button', async () => {
     await render(<Feedback release="1.0 (4)" send={sends()} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
 
     expect(screen.getByText('Send')).toBeTruthy();
     expect(screen.getByText('1 picked')).toBeTruthy();
@@ -63,13 +63,13 @@ describe('sending', () => {
     const send = sends();
     await render(<Feedback release="1.0 (4)" send={send} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.changeText(screen.getByLabelText('Anything else'), 'let me log twice');
     await fireEvent.press(screen.getByText('Send'));
 
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        wants: ['Saved meals'],
+        wants: ['Recipes'],
         anything: 'let me log twice',
         release: '1.0 (4)',
       }),
@@ -117,7 +117,7 @@ describe('when it will not go', () => {
   it('says which failure it was, without talking about barcodes', async () => {
     await render(<Feedback release="1.0 (4)" send={fails('offline')} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.press(screen.getByText('Send'));
 
     expect(await screen.findByText('No connection')).toBeTruthy();
@@ -154,11 +154,11 @@ describe('when it will not go', () => {
     const copy = jest.spyOn(Clipboard, 'setString').mockImplementation(() => {});
     await render(<Feedback release="1.0 (4)" send={fails('offline')} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.press(screen.getByText('Send'));
     await fireEvent.press(await screen.findByText('Copy it instead'));
 
-    expect(copy).toHaveBeenCalledWith(expect.stringContaining('Saved meals'));
+    expect(copy).toHaveBeenCalledWith(expect.stringContaining('Recipes'));
     expect(screen.getByText(/Copied/)).toBeTruthy();
     expect(screen.queryByText('No connection')).toBeNull();
   });

@@ -9,6 +9,7 @@ import Root from './src/navigation/Root';
 import {
   mmkvDiary,
   mmkvFoods,
+  mmkvMeals,
   mmkvSeen,
   mmkvStore,
   mmkvWeight,
@@ -38,6 +39,9 @@ const diaryStore = mmkvDiary();
 
 /** The foods made in Create a food, so they are there to log again tomorrow. */
 const foodStore = mmkvFoods();
+
+/** The saved meals. Links into the foods above, which is where the numbers are. */
+const mealStore = mmkvMeals();
 
 /** The weigh-ins, so the trend is a real one and the budget follows the scale. */
 const weightStore = mmkvWeight();
@@ -104,6 +108,7 @@ function Shell() {
         store={setupStore}
         diary={diaryStore}
         foods={foodStore}
+        meals={mealStore}
         weight={weightStore}
         seen={seenStore}
       />

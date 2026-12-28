@@ -2,10 +2,13 @@ import {createMMKV} from 'react-native-mmkv';
 import type {MMKV} from 'react-native-mmkv';
 import {isSetup} from './setup';
 import type {Setup, SetupStore} from './setup';
+import {isMeal} from './meals';
+import type {MealStore} from './meals';
+import type {SavedMeal} from '../domain/meals';
 import {inserted, isEntry, replaced} from './diary';
 import type {DiaryStore} from './diary';
 import type {DiaryEntry} from '../domain/diary';
-import {isFood} from './foods';
+import {corrected, isFood} from './foods';
 import type {FoodStore} from './foods';
 import type {FoodItem} from '../domain/food';
 import {isWeightEntry} from './weight';
@@ -33,8 +36,11 @@ export const SETUP_KEY = 'setup';
  */
 export const DIARY_KEY = 'diary';
 
-/** The foods this person created, as a JSON array. Same reasoning as the diary. */
+/** The foods kept on the phone, as a JSON array. Same reasoning as the diary. */
 export const FOODS_KEY = 'foods';
+
+/** The saved meals, as a JSON array. Links to foods, and no numbers. */
+export const MEALS_KEY = 'meals';
 
 /** The weigh-ins, as a JSON array. A single number a few times a week — tiny. */
 export const WEIGHT_KEY = 'weight';
@@ -224,7 +230,7 @@ export function mmkvDiary(): DiaryStore {
 
 
 /**
- * The created foods, on disk.
+ * The foods, on disk.
  *
  * Third store over the same MMKV, for the same reason the diary is separate
  * from setup: different lifetimes, not different files.
@@ -253,6 +259,59 @@ export function mmkvFoods(): FoodStore {
         throw new Error(failure ?? 'MMKV is not available');
       }
       storage.set(FOODS_KEY, JSON.stringify([...current(storage), item]));
+    },
+
+    addAll: async items => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      storage.set(FOODS_KEY, JSON.stringify([...current(storage), ...items]));
+    },
+
+    update: async item => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      storage.set(FOODS_KEY, JSON.stringify(corrected(current(storage), item)));
+    },
+
+    remove: async id => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      storage.set(FOODS_KEY, JSON.stringify(current(storage).filter(f => f.id !== id)));
+    },
+  };
+}
+
+/**
+ * The saved meals, on disk. A damaged one is dropped rather than failing the
+ * rest, and one that cannot be saved is refused out loud.
+ */
+export function mmkvMeals(): MealStore {
+  const storage = open();
+
+  const current = (store: MMKV): SavedMeal[] => {
+    const raw = store.getString(MEALS_KEY);
+    if (raw === undefined) {
+      return [];
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(isMeal) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  return {
+    read: async () => (storage === undefined ? [] : current(storage)),
+    peek: () => (storage === undefined ? undefined : current(storage)),
+    write: async meals => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      storage.set(MEALS_KEY, JSON.stringify(meals));
     },
   };
 }

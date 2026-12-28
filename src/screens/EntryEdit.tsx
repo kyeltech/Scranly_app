@@ -3,6 +3,7 @@ import {Text, View} from 'react-native';
 import SheetPage, {DeleteButton, Problem} from '../ui/SheetPage';
 import {useAttempt} from '../ui/useAttempt';
 import AmountPicker from '../ui/AmountPicker';
+import Totals from '../ui/Totals';
 import {Button, Note, Segmented} from '../ui';
 import {MEALS} from '../domain/day';
 import type {MealName} from '../domain/day';
@@ -12,9 +13,6 @@ import {withThousands} from '../lib/format';
 import {type as type_, useTheme} from '../theme';
 
 import {entryEdit as styles} from '../styles';
-
-/** One place, and none where it is whole. For reading only: the entry keeps the rest. */
-const grams = (g: number) => String(Math.round(g * 10) / 10);
 
 /**
  * Something already logged, to be changed or taken out.
@@ -72,12 +70,7 @@ export default function EntryEdit({
       <Text style={[type_.label, styles.label, {color: t.textMuted}]}>MEAL</Text>
       <Segmented options={MEALS} value={meal} onChange={name => setMeal(name as MealName)} />
 
-      <View style={styles.liveRow}>
-        <Text style={[styles.live, {color: t.text}]}>{withThousands(showing.kcal)}</Text>
-        <Text style={[type_.caption, {color: t.textMuted}]}>
-          {`kcal · P ${grams(showing.proteinG)} · C ${grams(showing.carbsG)} · F ${grams(showing.fatG)}`}
-        </Text>
-      </View>
+      <Totals of={showing} />
       {showing.kcal !== entry.kcal ? (
         <Text style={[type_.caption, {color: t.textMuted}]}>
           {`Was ${withThousands(entry.kcal)} kcal`}

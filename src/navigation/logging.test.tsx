@@ -463,39 +463,6 @@ describe('what a portion looks like', () => {
 });
 
 /**
- * The middle of the three ways the app says a thing is not built: a chip
- * tapped mid-task, answered over the screen it was tapped from.
- */
-describe('a feature that is designed and not built', () => {
-  it('names it, and says what to do instead', async () => {
-    await launch(<Root store={setUp()} diary={memoryDiary()} initialRoute="Today" />);
-
-    await fireEvent.press(screen.getByText('Log food'));
-    await fireEvent.press(screen.getByText('Meals'));
-
-    expect(screen.getByText('Saved meals')).toBeTruthy();
-    expect(screen.getByText(/log them one at a time/i)).toBeTruthy();
-  });
-
-  /**
-   * Whether the list is visible *behind* the sheet is a native presentation
-   * detail the test renderer does not model, so what is checked here is the
-   * part that matters to the person: closing puts them back exactly where they
-   * were, mid-task, rather than somewhere up the stack.
-   */
-  it('puts you back on the list you were working in', async () => {
-    await launch(<Root store={setUp()} diary={memoryDiary()} initialRoute="Today" />);
-
-    await fireEvent.press(screen.getByText('Log food'));
-    await fireEvent.press(screen.getByText('Meals'));
-    await fireEvent.press(screen.getByLabelText('Close'));
-
-    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
-    expect(screen.queryByText('Saved meals')).toBeNull();
-  });
-});
-
-/**
  * Settings counted the foods you had added and the row went nowhere, which is
  * the same lie as a row that says SOON without saying it.
  */

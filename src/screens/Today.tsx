@@ -2,7 +2,7 @@ import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
-import {ChevronRight, Cog, Copy, Plus, Scanner, TrendUp} from '../ui/icons';
+import {ChevronRight, Cog, Copy, Dots, Plus, Scanner, TrendUp} from '../ui/icons';
 import {MINUS, withThousands} from '../lib/format';
 import {Screen, useActionBarInset} from '../ui';
 import {foodCount} from '../domain/copy';
@@ -35,6 +35,8 @@ type Props = {
   /** Yesterday's meals, to copy into today. A past day has none to offer. */
   yesterday?: CopyMeal[];
   onCopy?: (meal?: MealName) => void;
+  /** The dots beside a meal with something in it. */
+  onMenu?: (meal: MealName) => void;
   /** Something was just deleted or copied, and can be undone. */
   undo?: {message: string; action: string; onPress: () => void};
   /** The stepper either side of a past day's date, and the way back. */
@@ -71,6 +73,7 @@ export default function Today({
   onFood,
   yesterday,
   onCopy,
+  onMenu,
   undo,
   onPrevDay,
   onNextDay,
@@ -307,6 +310,16 @@ export default function Today({
                 <Text style={[type_.figureMd, {color: t.textMuted}]}>
                   {withThousands(meal.kcal)}
                 </Text>
+                {meal.foods.length > 0 ? (
+                  <Pressable
+                    onPress={() => onMenu?.(meal.name)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${meal.name} options`}
+                    hitSlop={7}
+                    style={styles.mealMenu}>
+                    <Dots colour={t.textMuted} size={18} />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   onPress={() => onLogFood?.(meal.name)}
                   accessibilityRole="button"

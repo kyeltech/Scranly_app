@@ -78,6 +78,7 @@ export function FoundSheet({
   serving,
   meal,
   onMeal,
+  forMeal = false,
   onServing,
   onAdd,
 }: {
@@ -85,6 +86,8 @@ export function FoundSheet({
   serving: Serving;
   meal: string;
   onMeal?: (next: string) => void;
+  /** Going into a saved meal, so there is no part of the day to choose. */
+  forMeal?: boolean;
   onServing?: () => void;
   onAdd?: () => void;
 }) {
@@ -132,12 +135,17 @@ export function FoundSheet({
         </View>
       </Pressable>
 
-      <View style={styles.meals}>
-        <Segmented options={MEALS} value={meal} onChange={onMeal} />
-      </View>
+      {forMeal ? null : (
+        <View style={styles.meals}>
+          <Segmented options={MEALS} value={meal} onChange={onMeal} />
+        </View>
+      )}
 
       <View style={styles.gapLg} />
-      <Button label={`Add to ${meal.toLowerCase()}`} onPress={onAdd} />
+      <Button
+        label={forMeal ? 'Add to this meal' : `Add to ${meal.toLowerCase()}`}
+        onPress={onAdd}
+      />
     </Sheet>
   );
 }
