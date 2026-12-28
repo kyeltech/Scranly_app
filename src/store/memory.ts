@@ -1,5 +1,6 @@
 import {isSetup} from './setup';
 import type {Setup, SetupStore} from './setup';
+import {inserted, replaced} from './diary';
 import type {DiaryStore} from './diary';
 import type {DiaryEntry} from '../domain/diary';
 import type {FoodStore} from './foods';
@@ -60,6 +61,12 @@ export function memoryDiary(initial: DiaryEntry[] = []): DiaryStore {
     },
     remove: async id => {
       held = held.filter(e => e.id !== id);
+    },
+    update: async entry => {
+      held = replaced(held, copyEntry(entry));
+    },
+    insert: async (entry, at) => {
+      held = inserted(held, copyEntry(entry), at);
     },
   };
 }

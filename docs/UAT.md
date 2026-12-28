@@ -93,7 +93,10 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 
 | # | Do this | Expect |
 |---|---|---|
-| E1 | A logged food → edit the portion in grams | The numbers follow, to sensible decimals (salt to 3 dp, not 0) |
+| E1 | Today → tap a logged food, choose another amount, Save changes | The row, the meal's total and the budget all follow |
+| E1a | The same, but type the amount and tap Save changes with the keyboard still open | The typed amount is what is saved |
+| E1b | Tap a logged food, choose another meal, save | It moves, and the calories do not change |
+| E1c | Tap a logged food → Delete from today → Undo | It goes, then comes back in the same place |
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |

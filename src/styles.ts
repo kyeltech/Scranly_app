@@ -441,6 +441,61 @@ export const portionEdit = StyleSheet.create({
   spacer: {height: spacing.lg},
 });
 
+/* ---- src/screens/EntryEdit.tsx ---- */
+export const entryEdit = StyleSheet.create({
+  /** Dark in both themes: a shadow over the screen, not a surface of its own. */
+  scrim: {flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,10,7,0.55)'},
+  head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
+  title: {...type_.sheetTitle, flex: 1},
+  close: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  caveat: {marginTop: 16},
+  label: {marginTop: 18, marginBottom: 8},
+  liveRow: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 18},
+  live: {...type_.figureLg, fontSize: 26},
+  failed: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
+  failedText: {...type_.caption, fontSize: 13, lineHeight: 19},
+  actions: {gap: 8, marginTop: 16},
+  delete: {
+    height: 50,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+});
+
+/* ---- src/ui/UndoBar.tsx ---- */
+export const undoBar = StyleSheet.create({
+  bar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    borderRadius: 18,
+    paddingLeft: 18,
+    paddingRight: 8,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  message: {flex: 1},
+  action: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: brand.lime,
+  },
+});
+
 /* ---- src/screens/scan/ReadDebug.tsx ---- */
 export const readDebug = StyleSheet.create({
   wrap: {padding: 16, maxHeight: 340, gap: 10},
@@ -983,7 +1038,6 @@ export const today = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  edit: {...type_.caption, fontWeight: '600'},
   starterLede: {...type_.caption, marginTop: 3, marginBottom: 6},
   starterAdd: {
     width: 30,

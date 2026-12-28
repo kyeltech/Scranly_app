@@ -2,7 +2,7 @@ import {createMMKV} from 'react-native-mmkv';
 import type {MMKV} from 'react-native-mmkv';
 import {isSetup} from './setup';
 import type {Setup, SetupStore} from './setup';
-import {isEntry} from './diary';
+import {inserted, isEntry, replaced} from './diary';
 import type {DiaryStore} from './diary';
 import type {DiaryEntry} from '../domain/diary';
 import {isFood} from './foods';
@@ -190,6 +190,20 @@ export function mmkvDiary(): DiaryStore {
         throw new Error(failure ?? 'MMKV is not available');
       }
       write(storage, current(storage).filter(e => e.id !== id));
+    },
+
+    update: async entry => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      write(storage, replaced(current(storage), entry));
+    },
+
+    insert: async (entry, at) => {
+      if (storage === undefined) {
+        throw new Error(failure ?? 'MMKV is not available');
+      }
+      write(storage, inserted(current(storage), entry, at));
     },
   };
 }

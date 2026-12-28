@@ -205,6 +205,30 @@ const logged = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
 });
 
 describe('the MMKV diary', () => {
+  it('changes one entry in place, and leaves the order alone', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.add(logged({id: 'b'}));
+
+    await diary.update(logged({id: 'a', kcal: 1}));
+
+    expect((await diary.read()).map(e => [e.id, e.kcal])).toEqual([['a', 1], ['b', logged().kcal]]);
+  });
+
+  it('refuses to change an entry that is not there', async () => {
+    await expect(mmkvDiary().update(logged({id: 'gone'}))).rejects.toThrow(/no longer/);
+  });
+
+  it('puts an entry back where it was', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.add(logged({id: 'c'}));
+
+    await diary.insert(logged({id: 'b'}), 1);
+
+    expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
+  });
+
   it('is empty on a fresh install', async () => {
     await expect(mmkvDiary().read()).resolves.toEqual([]);
   });

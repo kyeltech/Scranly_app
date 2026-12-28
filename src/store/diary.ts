@@ -16,12 +16,33 @@ export type DiaryStore = {
   read: () => Promise<DiaryEntry[]>;
   add: (entry: DiaryEntry) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Change one entry, where it stands. Rejects when it is no longer there. */
+  update: (entry: DiaryEntry) => Promise<void>;
+  /** Put an entry back at a place in the log, which is what undo needs. */
+  insert: (entry: DiaryEntry, at: number) => Promise<void>;
   /**
    * The same answer as `read`, without the wait, for a store that can give one.
    * `undefined` means *cannot answer*, not *nothing logged* — see `SetupStore`.
    */
   peek?: () => DiaryEntry[] | undefined;
 };
+
+/**
+ * The log with one entry swapped, for every store to share. An entry that has
+ * gone is refused rather than added: the caller is holding a row that no
+ * longer exists, and saving it would bring back something deleted.
+ */
+export function replaced(entries: DiaryEntry[], entry: DiaryEntry): DiaryEntry[] {
+  if (!entries.some(e => e.id === entry.id)) {
+    throw new Error('That entry is no longer in the diary');
+  }
+  return entries.map(e => (e.id === entry.id ? entry : e));
+}
+
+/** The log with an entry at `at`. */
+export function inserted(entries: DiaryEntry[], entry: DiaryEntry, at: number): DiaryEntry[] {
+  return [...entries.slice(0, at), entry, ...entries.slice(at)];
+}
 
 /**
  * Whether a value read back out is an entry we can count.

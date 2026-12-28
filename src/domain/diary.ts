@@ -15,11 +15,21 @@ export type DiaryEntry = {
   id: string;
   /** Which day it belongs to, as an ISO date. */
   date: string;
+  /**
+   * The food this was logged from. A soft link: a scanned product is not kept
+   * on the phone, and an entry never needs its food to be read (ADR-0014).
+   */
+  foodId?: string;
   name: string;
   /** Who makes it, when the food came from a packet that said so. */
   brand?: string;
   /** How much, as the person logged it: '80 g', '1 medium'. */
   portion: string;
+  /**
+   * What that weighs, when it is known. The label is for reading; this is what
+   * lets the amount be changed. Absent on entries logged before it was kept.
+   */
+  portionG?: number;
   kcal: number;
   proteinG: number;
   carbsG: number;

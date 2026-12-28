@@ -2,9 +2,10 @@ import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
-import {Cog, Plus, Scanner, TrendUp} from '../ui/icons';
+import {ChevronRight, Cog, Plus, Scanner, TrendUp} from '../ui/icons';
 import {MINUS, withThousands} from '../lib/format';
 import {Screen, useActionBarInset} from '../ui';
+import UndoBar from '../ui/UndoBar';
 import {brand, type as type_, useTheme} from '../theme';
 import type {Palette} from '../theme';
 import type {DayView, MacroKey, MealName} from '../domain/day';
@@ -27,8 +28,10 @@ type Props = {
   onDay?: () => void;
   /** The one-tap starters on an empty day. */
   onStarter?: (id: string) => void;
-  /** Change what is already logged. */
-  onEdit?: () => void;
+  /** A logged food was tapped, to be changed or deleted. By its entry's id. */
+  onFood?: (id: string) => void;
+  /** Something was just deleted, and can be put back. */
+  undo?: {message: string; action: string; onPress: () => void};
   /** The stepper either side of a past day's date, and the way back. */
   onPrevDay?: () => void;
   onNextDay?: () => void;
@@ -60,7 +63,8 @@ export default function Today({
   onSettings,
   onDay,
   onStarter,
-  onEdit,
+  onFood,
+  undo,
   onPrevDay,
   onNextDay,
   onToday,
@@ -280,11 +284,6 @@ export default function Today({
             <Text style={[type_.sectionTitle, {color: t.text}]}>
               {day.past ? 'Logged that day' : 'Logged today'}
             </Text>
-            {!empty ? (
-              <Pressable onPress={onEdit} accessibilityRole="button">
-                <Text style={[styles.edit, {color: t.text}]}>Edit</Text>
-              </Pressable>
-            ) : null}
           </View>
 
           {day.meals.map(meal => (
@@ -311,8 +310,11 @@ export default function Today({
                 </Text>
               ) : (
                 meal.foods.map(food => (
-                  <View
+                  <Pressable
                     key={food.id}
+                    onPress={() => onFood?.(food.id)}
+                    accessibilityRole="button"
+                    accessibilityHint="Change the amount or delete it"
                     style={[styles.row, {borderBottomColor: t.line}]}>
                     <View style={styles.rowText}>
                       <Text style={[type_.bodyStrong, {color: t.text}]}>
@@ -323,7 +325,8 @@ export default function Today({
                       </Text>
                     </View>
                     <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
-                  </View>
+                    <ChevronRight colour={t.textFaint} size={14} />
+                  </Pressable>
                 ))
               )}
             </View>
@@ -355,6 +358,7 @@ export default function Today({
           <Text style={[type_.bodyStrong, {color: brand.onLime}]}>Log food</Text>
         </Pressable>
       </View>
+      {undo ? <UndoBar {...undo} /> : null}
     </Screen>
   );
 }

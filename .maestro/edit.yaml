@@ -1,0 +1,56 @@
+# Fix something already logged, delete it, and change your mind.
+#
+# Until this existed a mistake stayed in the diary: Edit opened Add food.
+appId: com.scranly
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Set up my targets"
+    commands:
+      - tapOn: "Set up my targets"
+      - tapOn: "Continue"
+      - tapOn: "Continue"
+      - tapOn: "See my targets"
+      - tapOn: "Start logging"
+
+- assertVisible: "Log food"
+- tapOn: "Add to Breakfast"
+- tapOn: "Add Porridge oats"
+- tapOn: "Add 1 item"
+- assertVisible: "kcal left"
+
+# The row opens the food, as it was logged.
+- scrollUntilVisible:
+    element:
+      text: "Porridge oats"
+    centerElement: true
+- tapOn: "Porridge oats"
+- assertVisible: "No changes yet"
+- tapOn: "60 g"
+- assertVisible: "Was 152 kcal"
+- tapOn: "Save changes"
+
+# 1,815 less 228. The budget moved, not only the row.
+- assertNotVisible: "Save changes"
+- scrollUntilVisible:
+    element:
+      text: "1,587"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "60 g"
+    centerElement: true
+
+- tapOn: "Porridge oats"
+- tapOn: "Delete from today"
+- assertVisible: "Porridge oats deleted"
+- tapOn: "Undo"
+- assertNotVisible: "Porridge oats deleted"
+- scrollUntilVisible:
+    element:
+      text: "60 g"
+    centerElement: true

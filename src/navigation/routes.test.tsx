@@ -19,11 +19,11 @@ const toToday = async () => {
 };
 
 describe('Leaving Today', () => {
-  it('Edit opens Add food', async () => {
+  it('a logged food opens itself, to be changed or deleted', async () => {
     await toToday();
-    await fireEvent.press(screen.getByText('Edit'));
+    await fireEvent.press(screen.getAllByText(aLoggedWeek(new Date()).filter(e => e.date === '2026-09-16')[0].name)[0]);
 
-    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
+    expect(screen.getByText('Delete from today')).toBeTruthy();
   });
 
   /**

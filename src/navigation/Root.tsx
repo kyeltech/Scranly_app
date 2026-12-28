@@ -24,6 +24,7 @@ import DayPicker from '../screens/DayPicker';
 import PortionEdit from '../screens/PortionEdit';
 import {fromProduct, weighed} from '../readers/product';
 import type {Product} from '../readers/product';
+import EntryEdit from '../screens/EntryEdit';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -38,7 +39,7 @@ import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
 import {RELEASES, launch, noticeFor, releaseFor} from '../domain/releases';
 import type {Release} from '../domain/releases';
-import {scaleTo, toForm} from '../domain/portion';
+import {gramsOf, scaleTo, toForm} from '../domain/portion';
 import type {FoodItem, NewFood} from '../domain/food';
 import {kyel, kyelsGoal} from '../fixtures/profile';
 import {
@@ -50,6 +51,7 @@ import {
 } from '../store/memory';
 import * as app from '../version';
 import {canSend as configured} from '../readers/feedback';
+import {inserted} from '../store/diary';
 import type {DiaryStore} from '../store/diary';
 import type {SeenStore} from '../store/seen';
 import type {FoodStore} from '../store/foods';
@@ -93,6 +95,8 @@ export type RootParams = {
    */
   Scan: {mode?: Mode; meal?: MealName} | undefined;
   Portion: {product?: Product; meal?: MealName} | undefined;
+  /** Something already logged, by its entry's id. A sheet over Today. */
+  EntryEdit: {id: string};
   DayPicker: undefined;
   WeighIn: undefined;
   ScalePhoto: undefined;
@@ -135,6 +139,12 @@ function soonFor(filter: string) {
     }
   );
 }
+
+/** A deleted entry, and where in the log it was. */
+type Deleted = {entry: DiaryEntry; at: number; failed?: boolean};
+
+/** How long a delete can be undone. */
+const UNDO_MS = 8000;
 
 type Props<K extends keyof RootParams> = NativeStackScreenProps<RootParams, K>;
 
@@ -310,6 +320,18 @@ export default function Root({
     };
   }, [diary]);
 
+  /** The last thing deleted, for as long as it can be put back. */
+  const [deleted, setDeleted] = useState<Deleted | undefined>();
+
+  useEffect(() => {
+    // A failed undo stays up: it is the only copy of what was deleted.
+    if (deleted === undefined || deleted.failed) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setDeleted(undefined), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [deleted]);
+
   /** The weigh-ins, read once and kept here. Written through `logWeight` below. */
   const [weightLog, setWeightLog] = useState<WeightEntry[]>(
     () => weight.peek?.() ?? [],
@@ -428,6 +450,44 @@ export default function Root({
   };
 
   /**
+   * Edit and delete. The store goes first and the screen follows, the other
+   * way round from logging: both of these change something already saved, and
+   * showing a day that is not the one on disk is worse than waiting for it.
+   */
+  const saveEntry = async (next: DiaryEntry) => {
+    await diary.update(next);
+    setEntries(current => current.map(e => (e.id === next.id ? next : e)));
+  };
+
+  const deleteEntry = async (entry: DiaryEntry) => {
+    const at = entries.findIndex(e => e.id === entry.id);
+    await diary.remove(entry.id);
+    setEntries(current => current.filter(e => e.id !== entry.id));
+    setDeleted({entry, at});
+  };
+
+  const undoDelete = async ({entry, at}: Deleted) => {
+    try {
+      await diary.insert(entry, at);
+      setEntries(current => inserted(current, entry, at));
+      setDeleted(undefined);
+    } catch (error) {
+      console.warn(`[scranly] ${entry.name} could not be put back: ${String(error)}`);
+      setDeleted({entry, at, failed: true});
+    }
+  };
+
+  const undo = deleted && {
+    message: deleted.failed
+      ? `Could not put ${deleted.entry.name} back`
+      : `${deleted.entry.name} deleted`,
+    action: deleted.failed ? 'Try again' : 'Undo',
+    onPress: () => {
+      undoDelete(deleted);
+    },
+  };
+
+  /**
    * The weigh-ins the trend reads. Seeded with the setup weight when none have
    * been logged, so the chart has a baseline rather than crashing on nothing,
    * and so the current weight is always the latest the app knows.
@@ -512,7 +572,8 @@ export default function Root({
               onLogFood={meal => navigation.navigate('AddFood', {meal})}
               onWeek={() => navigation.navigate('Weight')}
               onDay={() => navigation.navigate('DayPicker')}
-              onEdit={() => navigation.navigate('AddFood')}
+              onFood={id => navigation.navigate('EntryEdit', {id})}
+              undo={undo}
               onSettings={() => navigation.navigate('Settings')}
               notice={notice}
               onNotice={openTestFlight}
@@ -709,6 +770,30 @@ export default function Root({
           )}
         </Stack.Screen>
 
+        <Stack.Screen
+          name="EntryEdit"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'EntryEdit'>) => {
+            const entry = entries.find(e => e.id === route.params.id);
+            // Gone for the moment between a delete and the sheet closing.
+            return entry === undefined ? null : (
+              <EntryEdit
+                entry={entry}
+                when={dayIso === todayIso ? 'today' : `on ${day.dateLabel}`}
+                onClose={navigation.goBack}
+                onSave={async next => {
+                  await saveEntry(next);
+                  navigation.goBack();
+                }}
+                onDelete={async () => {
+                  await deleteEntry(entry);
+                  navigation.goBack();
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
         {/* Over Today, not instead of it: you are picking a day to look at. */}
         <Stack.Screen
           name="DayPicker"
@@ -872,9 +957,11 @@ function asEntry(item: FoodItem, meal: MealName, date: string): DiaryEntry {
   return {
     id: `${date}-${item.id}-${Math.random().toString(36).slice(2, 9)}`,
     date,
+    foodId: item.id,
     name: item.name,
     brand: item.brand,
     portion: item.portion,
+    portionG: gramsOf(item),
     kcal: item.kcal,
     proteinG: item.proteinG,
     carbsG: item.carbsG,
