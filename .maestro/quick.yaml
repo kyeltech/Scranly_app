@@ -1,7 +1,7 @@
 # Quick add: numbers with no food behind them, and changing them afterwards.
 #
 # A blank is not nought, so the button waits for all four.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

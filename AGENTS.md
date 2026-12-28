@@ -124,6 +124,6 @@ npm run lint          # eslint
 npx tsc --noEmit      # typecheck
 npm run ios:install   # cd ios && pod install — after any native dependency
 npm run ios           # needs Xcode; a device, not a simulator
-maestro test .maestro # end-to-end, against a running Android emulator
+yarn flow .maestro/quick.yaml  # one flow, against a running Android emulator
 yarn e2e              # the same suite, recording a pass for this commit (the pre-push gate)
 ```

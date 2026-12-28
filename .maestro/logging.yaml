@@ -1,5 +1,5 @@
 # The path that matters: open the app, log two foods, get back to the ring.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

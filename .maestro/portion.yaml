@@ -12,7 +12,7 @@
 # stand-in walks itself to the Mature Cheddar fixture, which is the product
 # asserted here. The live Open Food Facts path has no automatable home — see
 # the header of scan.yaml.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

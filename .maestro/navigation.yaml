@@ -1,5 +1,5 @@
 # There is no tab bar — the header is the navigation. This walks it.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

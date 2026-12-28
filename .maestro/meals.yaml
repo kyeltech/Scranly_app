@@ -1,6 +1,6 @@
 # Logging into a meal: the section you tap is what decides breakfast from
 # dinner. Everything used to land at lunch whatever you tapped.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

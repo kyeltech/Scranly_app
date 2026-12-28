@@ -2,7 +2,7 @@
 #
 # The amounts and the foods live in two different stores, so the relaunch in the
 # middle is the part no unit test can stand in for.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true

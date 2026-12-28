@@ -24,7 +24,7 @@
 set -e
 
 RECEIPT=.maestro/.passed
-APP_ID=com.scranly
+APP_ID=$(sh scripts/app-id.sh)
 # The emulator, by name. E2E_AVD=Other_Name yarn e2e runs on another one.
 AVD=${E2E_AVD:-Pixel_9_Pro}
 APK=android/app/build/outputs/apk/release/app-release.apk
@@ -217,7 +217,7 @@ AWAKE=
 command -v caffeinate >/dev/null 2>&1 && AWAKE="caffeinate -dims"
 
 echo "e2e: running .maestro"
-$AWAKE maestro --device "$SERIAL" test --debug-output "$DEBUG" .maestro
+$AWAKE maestro --device "$SERIAL" test -e APP_ID="$APP_ID" --debug-output "$DEBUG" .maestro
 
 if [ -n "$dirty" ]; then
   echo "e2e: all flows passed — no receipt, because of the uncommitted changes."

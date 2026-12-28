@@ -10,8 +10,8 @@
 # rather than a dash, which is the only automatable check that
 # ios/Scranly/AppVersion.swift reached JS at all.
 #
-# Run on the Mac:  maestro test .maestro/remembers.yaml
-appId: com.scranly
+# Run on the Mac:  yarn flow .maestro/remembers.yaml
+appId: ${APP_ID}
 ---
 # A clean slate, so the first launch is a first install and onboarding runs.
 - launchApp:

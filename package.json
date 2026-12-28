@@ -8,6 +8,7 @@
     "ios": "react-native run-ios",
     "ios:install": "cd ios && pod install && cd ..",
     "e2e": "sh scripts/e2e.sh",
+    "flow": "maestro test -e APP_ID=$(sh scripts/app-id.sh)",
     "kill-metro": "lsof -ti tcp:8081 | xargs kill -9 2>/dev/null || true",
     "lint": "eslint .",
     "mobile:android": "\"$ANDROID_HOME/emulator/emulator\" -avd Pixel_9_Pro",
