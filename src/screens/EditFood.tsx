@@ -14,6 +14,9 @@ import {editFood as styles, savedMeal} from '../styles';
 /** '6 times', as it reads in a sentence. */
 export const times = (n: number) => (n === 1 ? 'The one time' : `The ${n} times`);
 
+/** Left blank, these are not known, which is not the same as none. */
+const OPTIONAL: (keyof NewFood)[] = ['brand', 'fibreG', 'sugarsG', 'satFatG', 'saltG'];
+
 /** A food kept on the phone, corrected or removed. Past days keep what they said. */
 export default function EditFood({
   food,
@@ -48,7 +51,9 @@ export default function EditFood({
       onChangeText={text => setForm(current => ({...current, [key]: text}))}
       suffix={suffix}
       // A food sold by the glass has no grams to show. Blank keeps what it has.
-      placeholder={key === 'servingG' ? food.portion : key === 'brand' ? 'Optional' : '0'}
+      placeholder={
+        key === 'servingG' ? food.portion : OPTIONAL.includes(key) ? 'Optional' : '0'
+      }
       keyboardType={suffix ? 'decimal-pad' : 'default'}
       invalid={(key === 'name' || key === 'kcal') && form[key].trim() === ''}
       focused={focus === key}
@@ -78,6 +83,14 @@ export default function EditFood({
           {field('proteinG', 'PROTEIN', 'g')}
           {field('carbsG', 'CARBS', 'g')}
           {field('fatG', 'FAT', 'g')}
+        </View>
+        <View style={styles.row}>
+          {field('fibreG', 'FIBRE', 'g')}
+          {field('sugarsG', 'SUGARS', 'g')}
+        </View>
+        <View style={styles.row}>
+          {field('satFatG', 'SATURATED FAT', 'g')}
+          {field('saltG', 'SALT', 'g')}
         </View>
         {uses > 0 ? (
           <View style={[styles.uses, {backgroundColor: t.fill}]}>

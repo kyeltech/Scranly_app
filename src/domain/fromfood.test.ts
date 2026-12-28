@@ -1,5 +1,6 @@
 import {food, novaWord} from './food';
 import {toForm} from './portion';
+import {correctFood} from './food';
 
 const almonds = food({
   id: 'off-1',
@@ -45,6 +46,10 @@ describe('a food, back as the form', () => {
       proteinG: '21.2',
       carbsG: '9.1',
       fatG: '49.9',
+      fibreG: '',
+      sugarsG: '',
+      satFatG: '',
+      saltG: '',
     });
   });
 
@@ -79,5 +84,17 @@ describe('a food, back as the form', () => {
 
   it('leaves out a brand the food never had, rather than writing the word', () => {
     expect(toForm(food({...almonds, brand: undefined})).brand).toBe('');
+  });
+});
+
+describe('correcting a food that states the rest of the panel', () => {
+  const nuts = food({...almonds, fibreG: 12.5, more: {kJ: 2500, sugarsG: 4.4, satFatG: 3.8, saltG: 0.01}});
+
+  it('keeps what the form shows, because it was there to be checked', () => {
+    const now = correctFood(nuts, {...toForm(nuts), saltG: '0.02', fibreG: ''});
+
+    expect(now?.fibreG).toBeUndefined();
+    // Not the energy in kJ: that was for the old calories, and is not on the form.
+    expect(now?.more).toEqual({sugarsG: 4.4, satFatG: 3.8, saltG: 0.02});
   });
 });

@@ -4,6 +4,7 @@ import SheetPage, {DeleteButton, Problem} from '../ui/SheetPage';
 import {useAttempt} from '../ui/useAttempt';
 import AmountPicker from '../ui/AmountPicker';
 import Totals from '../ui/Totals';
+import Nutrients from '../ui/Nutrients';
 import {Button, Note, Segmented} from '../ui';
 import {MEALS} from '../domain/day';
 import type {MealName} from '../domain/day';
@@ -45,6 +46,8 @@ export default function EntryEdit({
   const next = weighed === undefined ? undefined : meal === entry.meal ? weighed : {...weighed, meal};
   const changed = next !== undefined && next !== entry;
   const showing = next ?? {...entry, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0};
+  // Nothing at all on one logged before these were kept, rather than four dashes.
+  const stated = entry.fibreG !== undefined || entry.more !== undefined;
 
   return (
     <SheetPage
@@ -76,6 +79,7 @@ export default function EntryEdit({
           {`Was ${withThousands(entry.kcal)} kcal`}
         </Text>
       ) : null}
+      {stated && next ? <Nutrients fibreG={next.fibreG} more={next.more} /> : null}
 
       {failed ? (
         <Problem>

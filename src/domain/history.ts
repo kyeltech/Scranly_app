@@ -32,6 +32,7 @@ export function foodOf(e: DiaryEntry): FoodItem {
     carbsG: e.carbsG,
     fatG: e.fatG,
     fibreG: e.fibreG,
+    more: e.more,
   });
 }
 

@@ -97,6 +97,10 @@ export type NewFood = {
   proteinG: string;
   carbsG: string;
   fatG: string;
+  fibreG: string;
+  sugarsG: string;
+  satFatG: string;
+  saltG: string;
 };
 
 /**
@@ -128,6 +132,8 @@ export function fromForm(fields: NewFood): FoodItem | undefined {
     proteinG: orZero(fields.proteinG),
     carbsG: orZero(fields.carbsG),
     fatG: orZero(fields.fatG),
+    fibreG: orUnsaid(fields.fibreG),
+    more: moreFrom(fields),
     yours: true,
     mine: true,
   });
@@ -155,9 +161,29 @@ export function correctFood(was: FoodItem, fields: NewFood): FoodItem | undefine
     proteinG: now.proteinG,
     carbsG: now.carbsG,
     fatG: now.fatG,
-    // The rest of the panel was for the old numbers, and nobody has checked it.
-    more: undefined,
+    fibreG: now.fibreG,
+    // What the form shows was there to be checked. The rest of the panel was
+    // for the old numbers, and nobody has.
+    more: now.more,
   });
+}
+
+/** The rest of the panel off the form, or nothing when all of it was left blank. */
+function moreFrom(fields: NewFood): MoreNutrition | undefined {
+  const more: MoreNutrition = {};
+  for (const key of ['sugarsG', 'satFatG', 'saltG'] as const) {
+    const grams = orUnsaid(fields[key]);
+    if (grams !== undefined) {
+      more[key] = grams;
+    }
+  }
+  return Object.keys(more).length > 0 ? more : undefined;
+}
+
+/** Blank here stays blank: unlike a macro, nothing has to be added up without it. */
+function orUnsaid(text: string): number | undefined {
+  const n = Number.parseFloat(text);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function orZero(text: string): number {
@@ -168,7 +194,7 @@ function orZero(text: string): number {
 /**
  * A scanned label, as the Create a food form.
  *
- * The screen promises "Scan the label instead — faster, and it fills all of
+ * The screen promises "Scan the packet instead — faster, and it fills all of
  * this in", and until now it filled in nothing: the reading was parsed and
  * then dropped on the way to an empty form.
  *
@@ -199,6 +225,10 @@ export function fromReading(reading: {
     proteinG: asText(column.protein),
     carbsG: asText(column.carbs),
     fatG: asText(column.fat),
+    fibreG: asText(column.fibre),
+    sugarsG: asText(column.sugars),
+    satFatG: asText(column.saturates),
+    saltG: asText(column.salt),
   };
 }
 

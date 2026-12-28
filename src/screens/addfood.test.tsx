@@ -57,7 +57,7 @@ describe('Add food, from your own diary', () => {
   });
 
   it('shows a food you made and then ate once, not twice', async () => {
-    const made = fromForm({name: 'Tuna', brand: '', servingG: '51', kcal: '55', proteinG: '', carbsG: '', fatG: ''})!;
+    const made = fromForm({name: 'Tuna', brand: '', servingG: '51', kcal: '55', proteinG: '', carbsG: '', fatG: '', fibreG: '', sugarsG: '', satFatG: '', saltG: ''})!;
     await render(<AddFood created={[made]} entries={[ate('Tuna', '2026-09-16', {foodId: made.id})]} today={TODAY} />);
 
     expect(screen.getAllByText('Tuna')).toHaveLength(1);
@@ -175,7 +175,7 @@ describe('Create a food', () => {
   it('offers the label scanner before asking anyone to type seven numbers', async () => {
     await render(<CreateFood />);
 
-    expect(screen.getByText('Scan the label instead')).toBeTruthy();
+    expect(screen.getByText('Scan the packet instead')).toBeTruthy();
     expect(screen.getByText(/Only a name and the calories are required/)).toBeTruthy();
   });
 
@@ -190,6 +190,8 @@ describe('Create a food', () => {
     await fireEvent.changeText(screen.getByLabelText('PROTEIN'), '9.4');
     await fireEvent.changeText(screen.getByLabelText('CARBS'), '76.0');
     await fireEvent.changeText(screen.getByLabelText('FAT'), '8.2');
+    await fireEvent.changeText(screen.getByLabelText('FIBRE'), '3.1');
+    await fireEvent.changeText(screen.getByLabelText('SALT'), '1.2');
     await fireEvent.press(screen.getByText('Save food'));
 
     expect(onSave).toHaveBeenCalledWith({
@@ -200,6 +202,10 @@ describe('Create a food', () => {
       proteinG: '9.4',
       carbsG: '76.0',
       fatG: '8.2',
+      fibreG: '3.1',
+      sugarsG: '',
+      satFatG: '',
+      saltG: '1.2',
     });
   });
 
@@ -257,6 +263,10 @@ describe('your own foods', () => {
     proteinG: '12.7',
     carbsG: '0',
     fatG: '0.5',
+    fibreG: '',
+    sugarsG: '',
+    satFatG: '',
+    saltG: '',
   })!;
 
   it('lists it under My foods', async () => {

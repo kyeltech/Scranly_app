@@ -52,6 +52,7 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | A1 | Today → Scan. Point at a barcode on something ordinary | It reads on its own, no shutter. "Looking up" with the code, then the product |
 | A2 | On the found sheet, tap the serving row | Per 100 g, and a per-serving row if the pack states one. No invented servings |
 | A3 | Pick a meal on the segmented row, tap Add | Back on Today, in that meal, and the budget drops by the right number |
+| A3a | On the product, look under protein, carbs and fat. Add it, then tap it on Today | Fibre, sugars, saturated fat and salt, with a dash for any the entry never stated. The same four on the logged food |
 | A4 | Scan a barcode nobody has heard of (an own-brand oddity, or type one in) | "Not in the database", the code, and two ways on — label, or scan something else |
 | A5 | Turn the network off. Scan anything | "No connection", and the body says logging and the diary still work |
 | A6 | On that sheet, tap Try again, then point at **the same tin** | It reads again. (It used to need a different barcode — that was the bug) |
@@ -172,7 +173,8 @@ an App Store build and a local build without a sandbox receipt show nothing.
 |---|---|---|
 | I1 | Open it and press the button with nothing filled in | "Pick one, or write a line" — greyed, and nothing happens |
 | I2 | Tap two chips | "Send", with "2 picked" beside it |
-| I3 | Write in both boxes, Send | "Sending…", then "Sent, and read". The form empties |
+| I3 | Write in both boxes, and Send with the keyboard still open | "Sending…", then a screen saying "Sent, thank you", with the keyboard gone. Done goes back; Send something else is a clean form |
+| I3a | **iPhone:** open it, then Add food. Look above the title, then open the keyboard | No empty band above either title. Send, and Add on Add food, sit wholly above the keys |
 | I4 | Check your inbox | The subject names the build; the picks are one line; an unanswered question is a dash |
 | I5 | Turn the network off, fill it in, Send | "No connection" — and it does **not** talk about barcodes. Your words are still behind the sheet |
 | I6 | Tap Try again with the network back | It goes |
@@ -198,6 +200,9 @@ an App Store build and a local build without a sandbox receipt show nothing.
 | K2 | Photograph something that is not a label | Back to aiming with "Could not read that panel", not an empty sheet |
 | K3 | A half-read label | The rows it got, plus a line listing what it could not place |
 | K4 | Save it | A food of yours, in Foods you added |
+| K5 | iPhone: Dinner's + → Create a food → Scan the packet instead → scan a barcode | It opens on the barcode. The button says "Fill in the form", not "Add to dinner". The form comes back filled, and saving puts it in Dinner once |
+| K6 | Same way in, type a name first, then switch to Label and photograph the nutrition table → Save this food | The same form, filled in, with your name still on it. Nothing is in Dinner until you save. Android starts on Label |
+| K7 | Scan several labels and check every row against the pack | A number that cannot be right, like 160 g of salt per 100 g, is left out and its line is listed under "Could not place" |
 
 ## L. Dark mode
 

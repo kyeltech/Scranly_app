@@ -1,4 +1,5 @@
 import type {MealName} from './day';
+import type {MoreNutrition} from './food';
 
 /**
  * One thing eaten, as it was logged.
@@ -38,5 +39,7 @@ export type DiaryEntry = {
   fatG: number;
   /** Fibre, when the food carried it. The day totals it against the fibre target. */
   fibreG?: number;
+  /** Sugars, saturates and salt, when it said. Shown on the entry, and not totalled. */
+  more?: MoreNutrition;
   meal: MealName;
 };

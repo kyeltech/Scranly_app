@@ -1,5 +1,5 @@
 import type {DiaryEntry} from './diary';
-import {gramsOf} from './portion';
+import {gramsOf, scaleMore} from './portion';
 
 /**
  * Changing something already logged (ADR-0014).
@@ -47,6 +47,7 @@ export function withAmount(entry: DiaryEntry, value: number): DiaryEntry | undef
     carbsG: entry.carbsG * share,
     fatG: entry.fatG * share,
     fibreG: entry.fibreG === undefined ? undefined : entry.fibreG * share,
+    more: scaleMore(entry.more, share),
   };
 }
 

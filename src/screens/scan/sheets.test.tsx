@@ -44,6 +44,34 @@ describe('the found-product sheet', () => {
     expect(screen.getByText('11.2')).toBeTruthy();
   });
 
+  it('shows fibre, sugars, saturates and salt, at the serving chosen', async () => {
+    const full = {...product, fibreG: 2.4, sugarsG: 51.8, satFatG: 7.9, saltG: 0.63};
+    await render(<FoundSheet product={full} serving={perServing} meal="Lunch" />);
+
+    // 0.499 of each. Salt keeps a second place: a pack states it in hundredths.
+    expect(screen.getByLabelText('Fibre, 1.2 g')).toBeTruthy();
+    expect(screen.getByLabelText('Sugars, 25.8 g')).toBeTruthy();
+    expect(screen.getByLabelText('Saturated fat, 3.9 g')).toBeTruthy();
+    expect(screen.getByLabelText('Salt, 0.31 g')).toBeTruthy();
+  });
+
+  it('says a pack never stated one, rather than claiming there is none', async () => {
+    await render(
+      <FoundSheet product={{...product, fibreG: 0}} serving={per100} meal="Lunch" />,
+    );
+
+    expect(screen.getByLabelText('Fibre, 0.0 g')).toBeTruthy();
+    expect(screen.getByLabelText('Salt, not stated')).toBeTruthy();
+  });
+
+  it('gives the barcode alone when the entry names no brand', async () => {
+    await render(
+      <FoundSheet product={{...product, brand: ''}} serving={per100} meal="Lunch" />,
+    );
+
+    expect(screen.getByText('5000159461122')).toBeTruthy();
+  });
+
   it('opens the serving chooser and adds to the diary on demand', async () => {
     const onServing = jest.fn();
     const onAdd = jest.fn();

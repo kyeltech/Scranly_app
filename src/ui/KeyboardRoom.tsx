@@ -3,6 +3,7 @@ import {Keyboard, KeyboardAvoidingView, ScrollView, TextInput} from 'react-nativ
 import type {ScrollViewProps, StyleProp, ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {reveal} from '../lib/reveal';
+import {useCardTop} from './Card';
 
 /**
  * Making room for the keyboard, once, for both platforms.
@@ -21,11 +22,14 @@ export function KeyboardLift({
   // What is inside already clears the home indicator, which the keyboard is now
   // covering. All but the 12 that keeps a button off the keys is given back.
   const spare = Math.max(useSafeAreaInsets().bottom - 12, 0);
+  // The keyboard is measured from the top of the window, and this from the top
+  // of the card it may be in.
+  const down = useCardTop();
   return (
     <KeyboardAvoidingView
       testID="keyboard-lift"
       behavior="padding"
-      keyboardVerticalOffset={-spare}
+      keyboardVerticalOffset={down - spare}
       style={style}>
       {children}
     </KeyboardAvoidingView>

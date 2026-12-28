@@ -50,6 +50,16 @@ appId: ${APP_ID}
 - tapOn: "418"
 - inputText: "100"
 - assertVisible: "100"
+# The words above a box and the box share a name, so the second one is the box.
+- scrollUntilVisible:
+    element:
+      text: "FIBRE"
+      index: 1
+- tapOn:
+    text: "FIBRE"
+    index: 1
+- inputText: "7.5"
+- assertVisible: "7.5"
 - tapOn: "Save food"
 - assertVisible: "Week"
 

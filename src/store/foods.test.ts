@@ -10,6 +10,10 @@ const form = (over: Partial<NewFood> = {}): NewFood => ({
   proteinG: '12.7',
   carbsG: '0',
   fatG: '0.5',
+  fibreG: '',
+  sugarsG: '',
+  satFatG: '',
+  saltG: '',
   ...over,
 });
 

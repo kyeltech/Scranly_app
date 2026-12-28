@@ -1,7 +1,8 @@
 import React, {useState} from 'react';
-import {Clipboard, Pressable, Text, TextInput, View} from 'react-native';
+import {Clipboard, Keyboard, Pressable, Text, TextInput, View} from 'react-native';
 import {Button, Header, Screen, useActionBarInset} from '../ui';
 import {FormScroll} from '../ui/KeyboardRoom';
+import {Check} from '../ui/icons';
 import FailureSheet from './scan/FailureSheet';
 import {WANTS, bodyFor, isEmpty, payloadFor} from '../domain/feedback';
 import type {Answers} from '../domain/feedback';
@@ -77,12 +78,13 @@ export default function Feedback({
   };
 
   const submit = () => {
+    // Whatever comes back is shown where the keyboard was.
+    Keyboard.dismiss();
     setStage('sending');
     setFailure(undefined);
     send(payloadFor(answers, release)).then(result => {
       if (result.status === 'sent') {
-        // Gone, so the form empties: what is on the screen is always what has
-        // not been sent yet.
+        // Gone, so the form empties: 'Send something else' starts clean.
         setAnswers({wants: [], confusing: '', anything: ''});
         setCopied(false);
         setStage('sent');
@@ -93,6 +95,10 @@ export default function Feedback({
       setStage('idle');
     });
   };
+
+  if (stage === 'sent') {
+    return <Sent onDone={onBack} onMore={() => setStage('idle')} />;
+  }
 
   return (
     <Screen lifts insetBottom={false}>
@@ -141,23 +147,19 @@ export default function Feedback({
           onChangeText={write('anything')}
         />
 
-        {/* What the screen is honest about, and it changes once the draft is
-            open: the app cannot know whether anything was sent, so it does not
-            thank anybody for sending it. */}
+        {/* What goes and what does not, said before anything does. */}
         <View
           style={[
             styles.note,
-            {backgroundColor: copied || stage === 'sent' ? t.fill : t.caveat.bg},
+            {backgroundColor: copied ? t.fill : t.caveat.bg},
           ]}>
           <Text
             style={[
               styles.noteText,
-              {color: copied || stage === 'sent' ? t.textMuted : t.caveat.text},
+              {color: copied ? t.textMuted : t.caveat.text},
             ]}>
             {copied
               ? 'Copied. Paste it wherever reaches me — a message, a note, anything.'
-              : stage === 'sent'
-              ? 'Sent, and read. If it needs an answer you will get one.'
               : 'Nothing goes until you press Send. What goes is these answers and the version you are on — nothing else about your phone, and nothing you have logged.'}
           </Text>
         </View>
@@ -209,6 +211,35 @@ export default function Feedback({
           }}
         />
       ) : null}
+    </Screen>
+  );
+}
+
+/**
+ * It went. A screen of its own, because one line changing under an emptied form
+ * left a tester asking whether it had.
+ */
+function Sent({onDone, onMore}: {onDone?: () => void; onMore: () => void}) {
+  const t = useTheme();
+  const barInset = useActionBarInset();
+  return (
+    <Screen insetBottom={false}>
+      <Header title="Tell me what you think" onBack={onDone} />
+      <View style={styles.sent} accessibilityLiveRegion="polite">
+        <View style={styles.sentMark}>
+          <Check colour={brand.onLime} size={30} />
+        </View>
+        <Text style={[styles.sentTitle, {color: t.text}]}>Sent, thank you</Text>
+        <Text style={[styles.sentText, {color: t.textMuted}]}>
+          I read every one. It arrives without a name, so add yours if you would
+          like an answer.
+        </Text>
+      </View>
+      <View style={[styles.bar, {paddingBottom: 12 + barInset}]}>
+        <Button label="Done" onPress={onDone} />
+        <View style={styles.sentGap} />
+        <Button label="Send something else" variant="ghost" onPress={onMore} />
+      </View>
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import {foodOf} from './history';
 import {amountsFor, measureOf, withAmount} from './logged';
 import type {DiaryEntry} from './diary';
 
@@ -74,5 +75,22 @@ describe('the amounts offered', () => {
 
   it('never offer nothing, or the same amount twice', () => {
     expect(amountsFor(1)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('the rest of the panel, on something already logged', () => {
+  const nuts: DiaryEntry = {
+    id: 'n', date: '2026-12-28', name: 'Cashews', portion: '100 g', portionG: 100,
+    kcal: 618, proteinG: 20.1, carbsG: 15.5, fatG: 51.1, fibreG: 4,
+    more: {sugarsG: 6, satFatG: 9.2, saltG: 0.75}, meal: 'Lunch',
+  };
+
+  it('moves with the amount, and leaves what was never stated unsaid', () => {
+    expect(withAmount(nuts, 50)?.more).toEqual({sugarsG: 3, satFatG: 4.6, saltG: 0.375});
+    expect(withAmount({...nuts, more: undefined}, 50)?.more).toBeUndefined();
+  });
+
+  it('comes back with the food when it is eaten again', () => {
+    expect(foodOf(nuts).more).toEqual(nuts.more);
   });
 });

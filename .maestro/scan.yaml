@@ -36,7 +36,23 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Mature Cheddar"
     timeout: 20000
+# The example states none of these, and says so rather than showing a zero.
+- assertVisible: "Fibre, not stated"
+- assertVisible: "Salt, not stated"
 
 # And back out.
 - tapOn: "Close"
 - assertVisible: "EATEN THIS WEEK"
+
+# From Create a food, a scan fills in the form rather than logging the food and
+# coming back to an empty one.
+- tapOn: "Create a food"
+- tapOn: "Scan the packet instead"
+# Android starts on the label, having no barcode reader; iPhone starts on the barcode.
+- tapOn: "Barcode"
+- extendedWaitUntil:
+    visible: "Fill in the form"
+    timeout: 20000
+- tapOn: "Fill in the form"
+- assertVisible: "Mature Cheddar"
+- assertVisible: "Cathedral City"

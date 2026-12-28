@@ -160,3 +160,16 @@ code in the map that nothing can raise is a lie about what the app can do.
 - **Open:** whether a half-written message should survive leaving the screen
   (one MMKV key), and ADR-0006's Q6 — what a person is told when the
   store itself cannot be opened.
+
+## Amended 28 December 2026, after the first messages from testers
+
+- **Sent is a screen now, not a line.** A tester sent one and wrote again to say
+  they could not tell whether it had gone. It also promised an answer, which
+  nobody can give to a message with no name on it, so it asks for one instead.
+- **Feedback names the build itself.** It read the build through the release
+  list, so a build with nothing in that list arrived as `unknown`.
+- **Screenshots were asked for, and come with the premium release.** Kyel's
+  decision, 28 December 2026. They need a photo picker,
+  which is a new dependency, and a paid Web3Forms plan or somewhere else to
+  send them. The privacy policy says nothing leaves but words, and would have
+  to change first.

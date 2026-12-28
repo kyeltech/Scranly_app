@@ -67,7 +67,7 @@ export function scaleTo(item: FoodItem, grams: number): FoodItem | undefined {
  * claiming it has no salt at all. The screen rounds for reading; the number
  * kept here stays true.
  */
-function scaleMore(
+export function scaleMore(
   more: MoreNutrition | undefined,
   factor: number,
 ): MoreNutrition | undefined {
@@ -114,8 +114,20 @@ export function toForm(item: FoodItem): NewFood {
     brand: item.brand ?? '',
     servingG: grams === undefined ? '' : String(grams),
     kcal: String(item.kcal),
-    proteinG: String(item.proteinG),
-    carbsG: String(item.carbsG),
-    fatG: String(item.fatG),
+    proteinG: said(item.proteinG),
+    carbsG: said(item.carbsG),
+    fatG: said(item.fatG),
+    fibreG: said(item.fibreG),
+    sugarsG: said(item.more?.sugarsG),
+    satFatG: said(item.more?.satFatG),
+    saltG: said(item.more?.saltG),
   };
 }
+
+/**
+ * Blank for what the food never stated, so the form does not claim a zero.
+ * Two places, because a scaled serving is arithmetic and nobody types
+ * 7.620000000000001; two rather than one, because salt is often 0.03.
+ */
+const said = (value: number | undefined) =>
+  value === undefined ? '' : String(Math.round(value * 100) / 100);

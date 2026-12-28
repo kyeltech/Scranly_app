@@ -240,8 +240,16 @@ export const createFood = StyleSheet.create({
   calories: {flex: 0, width: 132},
   legend: {marginTop: 20},
   macros: {flexDirection: 'row', gap: 10, marginTop: 2},
+  rest: {flexDirection: 'row', gap: 10, marginTop: 12},
   note: {...type_.caption, fontSize: 12.5, lineHeight: 18, marginTop: 16},
   actions: {paddingHorizontal: spacing.lg, paddingBottom: 12, paddingTop: spacing.sm},
+});
+
+/* ---- src/ui/Nutrients.tsx ---- */
+export const nutrients = StyleSheet.create({
+  row: {flexDirection: 'row', gap: 6, marginTop: 10},
+  one: {flex: 1, alignItems: 'center', borderRadius: 12, paddingVertical: 7},
+  label: {...type_.label, fontSize: 10, letterSpacing: 0.8},
 });
 
 /* ---- src/screens/DayPicker.tsx ---- */
@@ -976,6 +984,23 @@ export const feedback = StyleSheet.create({
   note: {marginTop: 18, borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13},
   noteText: {...type_.caption, fontSize: 13, lineHeight: 19},
   bar: {paddingHorizontal: spacing.lg, paddingTop: spacing.sm},
+  sent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 40,
+  },
+  sentMark: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
+    backgroundColor: brand.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sentTitle: {...type_.title, marginTop: 20, textAlign: 'center'},
+  sentText: {...type_.body, marginTop: 8, textAlign: 'center'},
+  sentGap: {height: 10},
 });
 
 /* ---- src/screens/WhatsNew.tsx ---- */

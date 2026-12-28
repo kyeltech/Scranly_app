@@ -293,6 +293,29 @@ describe('from Settings', () => {
     expect(await screen.findByText(/be blunt/)).toBeTruthy();
   });
 
+  it('names the build in feedback even when it had nothing new to say', async () => {
+    // Two messages arrived as 'unknown' on 28 December 2026: build 2 has no
+    // entry in the list, and the build was only ever read through that list.
+    const post = jest.fn().mockResolvedValue({ok: true, status: 200});
+    jest.spyOn(globalThis as never, 'fetch', 'get').mockReturnValue(post as never);
+    await launch(
+      <Root
+        store={setUp()}
+        seen={memorySeen(current.id)}
+        {...asking}
+        build="9999"
+        now={fresh}
+        initialRoute="Settings"
+      />,
+    );
+    await fireEvent.press(screen.getByLabelText('Tell me what you think'));
+    await fireEvent.press(await screen.findByText('Water'));
+    await fireEvent.press(screen.getByText('Send'));
+
+    await screen.findByText('Sent, thank you');
+    expect(JSON.parse(post.mock.calls[0][1].body).release).toBe(`${current.version} (9999)`);
+  });
+
   it('says it does not know the build rather than showing a made-up number', async () => {
     await launch(
       <Root

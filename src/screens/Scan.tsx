@@ -84,6 +84,7 @@ export default function Scan({
   missing = false,
   meal = 'Lunch',
   forMeal = false,
+  fill = false,
   /** How a barcode becomes a product. Injected so a test need not touch the network. */
   lookup = lookupBarcode,
   onClose,
@@ -99,6 +100,8 @@ export default function Scan({
   meal?: string;
   /** Scanning into a saved meal, so the found sheet does not ask when. */
   forMeal?: boolean;
+  /** Scanning to fill in Create a food, which does its own saving. */
+  fill?: boolean;
   lookup?: (barcode: string) => Promise<LookupResult>;
   onClose?: () => void;
   onAdd?: () => void;
@@ -321,7 +324,7 @@ export default function Scan({
         hintDot={stage === 'looking' || stage === 'found'}
         mode={aiming ? mode : undefined}
         onMode={aiming ? changeMode : undefined}
-        footnote={aiming ? barcodeNotice ?? 'No barcode? Switch to Plate' : undefined}
+        footnote={aiming ? barcodeNotice ?? (fill ? 'No barcode? Switch to Label' : 'No barcode? Switch to Plate') : undefined}
         sheet={
           stage === 'looking' ? (
             <LookingUpSheet barcode={scanned?.value ?? BARCODE} onCancel={onClose} />
@@ -357,6 +360,7 @@ export default function Scan({
               meal={chosenMeal}
               onMeal={setChosenMeal}
               forMeal={forMeal}
+              fill={fill}
               onServing={() => setStage('serving')}
               onAdd={() =>
                 onLog?.(fromProduct(shownProduct, serving), chosenMeal as MealName)

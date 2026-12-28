@@ -1,4 +1,5 @@
 import React from 'react';
+import {Platform} from 'react-native';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react-native';
 import Root from './Root';
 import {memoryStore} from '../store/memory';
@@ -305,7 +306,7 @@ describe('creating a food', () => {
 });
 
 /**
- * The shortcut on Create a food says "Scan the label instead — faster, and it
+ * The shortcut on Create a food says "Scan the packet instead — faster, and it
  * fills all of this in". It filled in nothing: Scan parsed the panel and then
  * navigated to an empty form, dropping the reading on the way.
  */
@@ -328,6 +329,108 @@ describe('creating a food from a label', () => {
     // The fixture panel's serving column, in the form rather than on the floor.
     expect(screen.getByDisplayValue('30')).toBeTruthy();
     expect(screen.getByDisplayValue('125')).toBeTruthy();
+  });
+});
+
+/**
+ * Scanning from Create a food fills in the form that asked.
+ *
+ * A barcode scanned from there offered 'Add to dinner', logged it, and came back
+ * to an empty form — so filling the form in as well counted the food twice.
+ */
+describe('scanning from Create a food', () => {
+  const tick = () =>
+    act(async () => {
+      jest.advanceTimersByTime(1500);
+    });
+
+  const openScanner = async (diary = memoryDiary()) => {
+    await launch(
+      <Root store={setUp()} diary={diary} foods={memoryFoods()} initialRoute="Today" />,
+    );
+    await fireEvent.press(screen.getByLabelText('Add to Dinner'));
+    await fireEvent.press(screen.getByText('Create a food'));
+    await fireEvent.changeText(screen.getByLabelText('NAME'), 'My cheese');
+    await fireEvent.press(screen.getByText('Scan the packet instead'));
+    return diary;
+  };
+
+  /** It opens on the barcode, so there is nothing to switch to first. */
+  const scanBarcode = async () => {
+    await tick();
+    await tick();
+    await screen.findByText('Mature Cheddar');
+  };
+
+  it('puts a barcode in the form, and logs it once, on saving', async () => {
+    const diary = await openScanner();
+    await scanBarcode();
+
+    expect(screen.queryByText('Add to dinner')).toBeNull();
+    await fireEvent.press(screen.getByText('Fill in the form'));
+
+    expect(screen.getByLabelText('NAME').props.value).toBe('Mature Cheddar');
+    expect(screen.getByLabelText('BRAND').props.value).toBe('Cathedral City');
+    expect(screen.getByLabelText('SERVING').props.value).toBe('30');
+    expect(screen.getByLabelText('CALORIES').props.value).toBe('125');
+    expect(await diary.read()).toEqual([]);
+
+    await fireEvent.press(screen.getByText('Save food'));
+    const entries = await diary.read();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toEqual(
+      expect.objectContaining({name: 'Mature Cheddar', kcal: 125, meal: 'Dinner'}),
+    );
+  });
+
+  it('puts a label in the form, and keeps the name already typed', async () => {
+    await openScanner();
+    await fireEvent.press(screen.getByText('Label'));
+    await fireEvent.press(screen.getByLabelText('Take the photo'));
+    await fireEvent.press(screen.getByText('Save this food'));
+
+    expect(screen.getByLabelText('NAME').props.value).toBe('My cheese');
+    expect(screen.getByLabelText('CALORIES').props.value).toBe('125');
+
+    // One form: back is Add food, not the scanner or an emptier copy.
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(screen.queryByText('Scan the packet instead')).toBeNull();
+    expect(screen.queryByLabelText('Take the photo')).toBeNull();
+  });
+
+  it('puts a weighed portion in the form too', async () => {
+    const diary = await openScanner();
+    await scanBarcode();
+    await fireEvent.press(screen.getByLabelText('Change the serving'));
+    await fireEvent.press(screen.getByText(/weigh/i));
+    await fireEvent.press(screen.getByText('Save this portion'));
+
+    expect(screen.getByLabelText('NAME').props.value).toBe('Mature Cheddar');
+    expect(screen.getByLabelText('CALORIES').props.value).not.toBe('');
+    expect(await diary.read()).toEqual([]);
+  });
+
+  it('starts on the label on Android, which cannot read a barcode yet', async () => {
+    const was = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      await openScanner();
+      expect(screen.getByText(/Fit the whole nutrition table/)).toBeTruthy();
+    } finally {
+      Platform.OS = was;
+    }
+  });
+
+  it('takes the second scan as well as the first', async () => {
+    await openScanner();
+    await fireEvent.press(screen.getByText('Label'));
+    await fireEvent.press(screen.getByLabelText('Take the photo'));
+    await fireEvent.press(screen.getByText('Save this food'));
+    await fireEvent.press(screen.getByText('Scan the packet instead'));
+    await scanBarcode();
+    await fireEvent.press(screen.getByText('Fill in the form'));
+
+    expect(screen.getByLabelText('NAME').props.value).toBe('Mature Cheddar');
   });
 });
 

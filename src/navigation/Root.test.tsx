@@ -133,11 +133,13 @@ describe('every control lands where it was designed to', () => {
     expect(screen.queryByText('Mature Cheddar')).toBeNull();
   });
 
-  it('opens the label reader from Create a food, not a dead barcode', async () => {
+  it('opens on the barcode from Create a food, with the label a tap away', async () => {
     await render(<Root diary={memoryDiary(aLoggedWeek(new Date()))} initialRoute="CreateFood" />);
 
-    await fireEvent.press(screen.getByText('Scan the label instead'));
+    await fireEvent.press(screen.getByText('Scan the packet instead'));
 
+    expect(screen.getByText(/Point at the barcode/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Label'));
     expect(screen.getByText(/Fit the whole nutrition table/)).toBeTruthy();
   });
 });

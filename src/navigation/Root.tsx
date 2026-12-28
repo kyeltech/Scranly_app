@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Linking, StyleSheet, View} from 'react-native';
+import {Linking, Platform, StyleSheet, View} from 'react-native';
 import {
   NavigationContainer,
   DefaultTheme,
@@ -43,6 +43,7 @@ import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
 import WhatsNew from '../screens/WhatsNew';
 import Feedback from '../screens/Feedback';
+import Card from '../ui/Card';
 
 import LoadingScreen from '../components/LoadingScreen';
 import {dailyPlan} from '../domain/targets';
@@ -53,7 +54,7 @@ import {copiedMessage, copiesOf, dayBefore, foodCount} from '../domain/copy';
 import type {CopyMeal} from '../domain/copy';
 import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
-import {RELEASES, launch, noticeFor, releaseFor} from '../domain/releases';
+import {RELEASES, idOf, launch, noticeFor, releaseFor} from '../domain/releases';
 import type {Release} from '../domain/releases';
 import {gramsOf, scaleTo, toForm} from '../domain/portion';
 import type {FoodItem, NewFood} from '../domain/food';
@@ -108,9 +109,14 @@ export type RootParams = {
    * `stage` and `missing` props exist so a test can stand in a state the
    * stand-in walks to on a timer, and nothing navigates with them — a route
    * param no caller passes is a dead end dressed as a feature.
+   *
+   * `fill` is a scan started from Create a food: what it reads goes back into
+   * that form, and nothing is logged until the form is saved.
    */
-  Scan: {mode?: Mode; meal?: MealName; forMeal?: boolean} | undefined;
-  Portion: {product?: Product; meal?: MealName; forMeal?: boolean} | undefined;
+  Scan: {mode?: Mode; meal?: MealName; forMeal?: boolean; fill?: boolean} | undefined;
+  Portion:
+    | {product?: Product; meal?: MealName; forMeal?: boolean; fill?: boolean}
+    | undefined;
   /** Something already logged, by its entry's id. A sheet over Today. */
   EntryEdit: {id: string};
   /** `stay` goes back to Add food, because foods are still picked there. */
@@ -372,6 +378,8 @@ export default function Root({
 
   /** Which release this build is, and so what the sheet and the row may say. */
   const release = releaseFor(RELEASES, version, build);
+  /** The build itself, which feedback names whether or not it had anything new to say. */
+  const running = version && build ? idOf(version, build) : undefined;
 
   /**
    * What's new, when there is anything to say.
@@ -644,6 +652,7 @@ export default function Root({
           {({navigation, route}: Props<'AddFood'>) => {
             const meal = route.params?.meal ?? guessedMeal;
             return (
+              <Card>
               <AddFood
                 created={saved.created}
                 kept={saved.foods}
@@ -678,6 +687,7 @@ export default function Root({
                   navigation.navigate('FoodDetail', {food: item, meal})
                 }
               />
+              </Card>
             );
           }}
         </Stack.Screen>
@@ -767,7 +777,7 @@ export default function Root({
           {({navigation, route}: Props<'CreateFood'>) => (
             <CreateFood
               // Filled from the label when there was one, which is what the
-              // 'Scan the label instead' shortcut has always promised.
+              // 'Scan the packet instead' shortcut has always promised.
               initial={
                 // Editing a food opens the form on its own numbers; a label
                 // read opens it on the panel. Neither, and the form is blank.
@@ -777,8 +787,20 @@ export default function Root({
                   ? fromReading(route.params.reading)
                   : undefined
               }
+              // The same form, filled again by a scan that started from it.
+              filledBy={route.params?.food ?? route.params?.reading}
               onBack={navigation.goBack}
-              onScanLabel={() => navigation.navigate('Scan', {...route.params, mode: 'label'})}
+              onScanLabel={() =>
+                navigation.navigate('Scan', {
+                  // The barcode first: it brings the name as well as the
+                  // numbers, and a miss offers the label. Android reads labels
+                  // but not barcodes yet (ADR-0013), so it starts on those.
+                  mode: Platform.OS === 'android' ? 'label' : 'barcode',
+                  meal: route.params?.meal,
+                  forMeal: route.params?.forMeal,
+                  fill: true,
+                })
+              }
               onSave={(form: NewFood) => {
                 const made = fromForm(form);
                 if (made === undefined) {
@@ -818,9 +840,20 @@ export default function Root({
               // switch it. A bare scan from Today falls back to the clock.
               meal={route.params?.meal ?? guessedMeal}
               forMeal={route.params?.forMeal}
+              fill={route.params?.fill}
               onClose={navigation.goBack}
               onAdd={navigation.goBack}
               onLog={(item, meal) => {
+                if (route.params?.fill) {
+                  // Back to the form that asked, not into the diary: saving
+                  // the form logs it, and logging here as well counts it twice.
+                  navigation.popTo('CreateFood', {
+                    food: item,
+                    meal: route.params.meal,
+                    forMeal: route.params.forMeal,
+                  });
+                  return;
+                }
                 if (route.params?.forMeal) {
                   addToDraft([item]);
                   navigation.popTo('MealForm');
@@ -831,25 +864,34 @@ export default function Root({
               }}
               // The meal and what it is for travel on, so a pack nobody has
               // scanned before still lands where this one was going.
-              onCreateFromLabel={reading =>
-                navigation.navigate('CreateFood', {
+              onCreateFromLabel={reading => {
+                const params = {
                   reading,
                   meal: route.params?.meal,
                   forMeal: route.params?.forMeal,
-                })
-              }
+                };
+                // One form, not a second on top of the one that asked.
+                if (route.params?.fill) {
+                  navigation.popTo('CreateFood', params);
+                } else {
+                  navigation.navigate('CreateFood', params);
+                }
+              }}
               onWeighPortion={(product, weighMeal) =>
                 navigation.navigate('Portion', {
                   product,
-                  meal: weighMeal,
+                  meal: route.params?.fill ? route.params.meal : weighMeal,
                   forMeal: route.params?.forMeal,
+                  fill: route.params?.fill,
                 })
               }
               onTypeItIn={() =>
-                navigation.navigate('CreateFood', {
-                  meal: route.params?.meal,
-                  forMeal: route.params?.forMeal,
-                })
+                route.params?.fill
+                  ? navigation.goBack()
+                  : navigation.navigate('CreateFood', {
+                      meal: route.params?.meal,
+                      forMeal: route.params?.forMeal,
+                    })
               }
             />
           )}
@@ -952,6 +994,7 @@ export default function Root({
 
         <Stack.Screen name="MealPick" options={{presentation: 'modal'}}>
           {({navigation}: Props<'MealPick'>) => (
+            <Card>
             <AddFood
               forMeal
               created={saved.created}
@@ -965,6 +1008,7 @@ export default function Root({
                 navigation.goBack();
               }}
             />
+            </Card>
           )}
         </Stack.Screen>
 
@@ -1190,6 +1234,14 @@ export default function Root({
                   return;
                 }
                 const item = fromProduct(weighedProduct, weighed(weighedProduct, grams));
+                if (route.params?.fill) {
+                  navigation.popTo('CreateFood', {
+                    food: item,
+                    meal: route.params.meal,
+                    forMeal: route.params.forMeal,
+                  });
+                  return;
+                }
                 if (route.params?.forMeal) {
                   addToDraft([item]);
                   navigation.popTo('MealForm');
@@ -1253,7 +1305,9 @@ export default function Root({
 
         <Stack.Screen name="Feedback" options={{presentation: 'modal'}}>
           {({navigation}: Props<'Feedback'>) => (
-            <Feedback release={release?.id} onBack={navigation.goBack} />
+            <Card>
+              <Feedback release={running} onBack={navigation.goBack} />
+            </Card>
           )}
         </Stack.Screen>
 
@@ -1331,6 +1385,7 @@ function asEntry(item: FoodItem, meal: MealName, date: string): DiaryEntry {
     carbsG: item.carbsG,
     fatG: item.fatG,
     fibreG: item.fibreG,
+    more: item.more,
     meal,
   };
 }

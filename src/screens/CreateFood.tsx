@@ -5,17 +5,9 @@ import {FormScroll, leaving} from '../ui/KeyboardRoom';
 import {Barcode, ChevronRight} from '../ui/icons';
 import {brand, type as type_, useTheme} from '../theme';
 
+import type {NewFood} from '../domain/food';
+
 import {createFood as styles} from '../styles';
-/** What the screen hands back. Blank macros are allowed — the note says so. */
-export type NewFood = {
-  name: string;
-  brand: string;
-  servingG: string;
-  kcal: string;
-  proteinG: string;
-  carbsG: string;
-  fatG: string;
-};
 
 const EMPTY: NewFood = {
   name: '',
@@ -25,21 +17,45 @@ const EMPTY: NewFood = {
   proteinG: '',
   carbsG: '',
   fatG: '',
+  fibreG: '',
+  sugarsG: '',
+  satFatG: '',
+  saltG: '',
 };
+
+/**
+ * A scan, over what was already typed. A label has no name on it, so a name
+ * typed before scanning stays. The numbers all come from the scan, blanks too:
+ * an old figure beside new ones would belong to a different food.
+ */
+function filledIn(typed: NewFood, scan: NewFood): NewFood {
+  return {...scan, name: scan.name || typed.name, brand: scan.brand || typed.brand};
+}
 
 export default function CreateFood({
   initial = EMPTY,
+  filledBy,
   onBack,
   onScanLabel,
   onSave,
 }: {
   initial?: NewFood;
+  /**
+   * What `initial` was made from. A scan started here comes back to this same
+   * form, so a new one of these is how the form knows to take the new numbers.
+   */
+  filledBy?: object;
   onBack?: () => void;
   onScanLabel?: () => void;
   onSave?: (food: NewFood) => void;
 }) {
   const t = useTheme();
   const [food, setFood] = useState<NewFood>(initial);
+  const [takenFrom, setTakenFrom] = useState(filledBy);
+  if (filledBy !== undefined && filledBy !== takenFrom) {
+    setTakenFrom(filledBy);
+    setFood(current => filledIn(current, initial));
+  }
   const set = <K extends keyof NewFood>(key: K) => (next: string) =>
     setFood(current => ({...current, [key]: next}));
 
@@ -57,7 +73,7 @@ export default function CreateFood({
           </View>
           <View style={styles.shortcutText}>
             <Text style={[styles.shortcutTitle, {color: t.text}]}>
-              Scan the label instead
+              Scan the packet instead
             </Text>
             <Text style={[styles.shortcutSub, {color: t.textMuted}]}>
               Faster, and it fills all of this in
@@ -140,8 +156,49 @@ export default function CreateFood({
           />
         </View>
 
+        <View style={styles.rest}>
+          <Field
+            label="FIBRE"
+            shape="compact"
+            value={food.fibreG}
+            onChangeText={set('fibreG')}
+            keyboardType="decimal-pad"
+            placeholder="Optional"
+            suffix="g"
+          />
+          <Field
+            label="SUGARS"
+            shape="compact"
+            value={food.sugarsG}
+            onChangeText={set('sugarsG')}
+            keyboardType="decimal-pad"
+            placeholder="Optional"
+            suffix="g"
+          />
+        </View>
+        <View style={styles.rest}>
+          <Field
+            label="SATURATED FAT"
+            shape="compact"
+            value={food.satFatG}
+            onChangeText={set('satFatG')}
+            keyboardType="decimal-pad"
+            placeholder="Optional"
+            suffix="g"
+          />
+          <Field
+            label="SALT"
+            shape="compact"
+            value={food.saltG}
+            onChangeText={set('saltG')}
+            keyboardType="decimal-pad"
+            placeholder="Optional"
+            suffix="g"
+          />
+        </View>
+
         <Text style={[styles.note, {color: t.textMuted}]}>
-          Only a name and the calories are required. Macros can wait — the day
+          Only a name and the calories are required. The rest can wait — the day
           still adds up without them.
         </Text>
       </FormScroll>

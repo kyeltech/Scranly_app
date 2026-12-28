@@ -29,6 +29,22 @@ describe('A food, as it was logged', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('shows what else is in it, moving with the amount', async () => {
+    const more = {...oats, fibreG: 4, more: {sugarsG: 0.4, saltG: 0.02}};
+    await render(<EntryEdit entry={more} when="today" />);
+    await fireEvent.press(screen.getByText('60 g'));
+
+    expect(screen.getByLabelText('Fibre, 6.0 g')).toBeTruthy();
+    expect(screen.getByLabelText('Salt, 0.03 g')).toBeTruthy();
+    expect(screen.getByLabelText('Saturated fat, not stated')).toBeTruthy();
+  });
+
+  it('shows no row of dashes on one logged before any of it was kept', async () => {
+    await render(<EntryEdit entry={oats} when="today" />);
+
+    expect(screen.queryByText('FIBRE')).toBeNull();
+  });
+
   it('works the numbers out again as the amount moves, and says what they were', async () => {
     await render(<EntryEdit entry={oats} when="today" />);
     await fireEvent.press(screen.getByText('60 g'));
