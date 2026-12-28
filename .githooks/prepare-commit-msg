@@ -1,0 +1,65 @@
+#!/bin/sh
+# The unit tests for what is being committed have to pass first.
+#
+# WHY THIS HOOK, when it has nothing to do with the message: `--no-verify` skips
+# pre-commit and commit-msg, and git gives no way to refuse it. This is the hook
+# it does not skip, so here the flag changes nothing. It runs for a merge, a
+# cherry-pick and an amend as well, because those make commits too.
+#
+# This runs every test that reaches a changed file, through whatever imports it.
+# Code that no test reaches is refused as well: jest calls finding no tests a
+# failure, and so does this.
+#
+# Enabled by `git config core.hooksPath .githooks`, same as the others.
+
+# The message is checked here too, where the flag cannot skip it. A message
+# typed in an editor is not written yet, and commit-msg sees that one.
+"$(dirname "$0")/commit-msg" "$1" || exit 1
+
+JEST=node_modules/.bin/jest
+CODE='\.(ts|tsx|js|jsx)$'
+# What tests lean on without importing it. No import leads back from these, so
+# they run the lot.
+WIDE='^(package\.json|yarn\.lock|tsconfig\.json|babel\.config\.js|jest\..*|\.githooks/.*|\.maestro/.*|scripts/.*|android/app/build\.gradle)$'
+
+staged=$(git diff --cached --name-only --no-renames --diff-filter=ACM | grep -E "$CODE|$WIDE")
+# A file that has gone cannot be followed either.
+gone=$(git diff --cached --name-only --no-renames --diff-filter=D | grep -E "$CODE|$WIDE")
+edited=$(git diff --name-only)
+
+[ -z "$staged$gone" ] && exit 0
+
+# Only now: `git commit -a` keeps its list of files in one of these, and without
+# it the lines above see nothing to test. Past here they do harm, because a test
+# that makes a repository of its own would act on this one instead.
+unset $(git rev-parse --local-env-vars)
+
+# The tests read the files on disk. A file staged and then edited again would be
+# tested as it is now and committed as it was.
+stale=$(echo "$staged" | while read -r file; do
+  echo "$edited" | grep -Fx -- "$file"
+done)
+if [ -n "$staged" ] && [ -n "$stale" ]; then
+  echo "commit: edited since being staged, so the tests would not be for this commit:" >&2
+  echo "$stale" | sed 's/^/  /' >&2
+  echo "Stage them again: git add <file>" >&2
+  exit 1
+fi
+
+if [ ! -x "$JEST" ]; then
+  echo "commit: jest is not installed, so nothing can be tested. Run yarn install." >&2
+  exit 1
+fi
+
+if [ -n "$gone" ] || echo "$staged" | grep -qE "$WIDE"; then
+  echo "commit: running every unit test"
+  "$JEST" --ci
+else
+  echo "commit: running the unit tests for what changed"
+  # One path a line, so a space in a name does not split it.
+  echo "$staged" | tr '\n' '\0' | xargs -0 "$JEST" --ci --findRelatedTests
+fi || {
+  echo "" >&2
+  echo "commit: refused. A test failed, or nothing tests this code." >&2
+  exit 1
+}

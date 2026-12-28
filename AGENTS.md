@@ -38,6 +38,13 @@ original reasoning stays readable, because why it was right then is part of why 
 - **The end-to-end suite runs before a push.** `.githooks/pre-push` refuses a branch whose
   Maestro run is missing or belongs to an older commit. `yarn e2e` runs the flows against the
   attached device and writes the receipt it reads. Same `core.hooksPath` switch as above.
+- **The unit tests for a change run before it is committed.** `.githooks/prepare-commit-msg` runs
+  every test that reaches a changed file, and refuses the commit if one fails or if no test reaches
+  it. A change to config, a flow, a hook or a script runs the whole suite. Same `core.hooksPath`
+  switch. Being reached by a test is not the same as being checked by one: new behaviour still needs
+  its own.
+- **Never `--no-verify`.** On a commit it does nothing: the tests sit in the one hook it cannot
+  skip. On a push git does skip the check, so do not use it.
 - **Light and dark, happy and unhappy.** Both themes, and the path where the read fails or the form
   is empty, not only the one where it works.
 - Follow the design unless Kyel has said otherwise. The approved boards are the fixtures in
