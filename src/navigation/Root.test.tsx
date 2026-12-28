@@ -44,7 +44,7 @@ describe('the app', () => {
 
     await fireEvent.press(screen.getByText('Week'));
     // On the weight trend; its legend is there whatever the readings say.
-    expect(screen.getByText('7-day average')).toBeTruthy();
+    expect(screen.getByText('Too early to call')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Back'));
     await fireEvent.press(screen.getByLabelText('Settings'));

@@ -12,9 +12,10 @@ appId: ${APP_ID}
 - tapOn: "Start logging"
 
 - tapOn: "Week"
-# No weigh-ins yet, so the pace line reads behind rather than on track.
-- assertVisible: "Behind the pace"
-- assertVisible: "7-day average"
+# One weight, from setting up: nothing to judge yet, and so no verdict.
+- assertVisible: "Too early to call"
+- assertVisible: "One morning in.*"
+- assertNotVisible: "Behind the pace"
 # Icon buttons are found by their accessibility label, which Maestro matches as
 # text. On Android `id:` is the native view id, which these buttons do not set.
 - tapOn: "Back"

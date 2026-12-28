@@ -9,6 +9,8 @@ type Props = {
   /** Where you would be, day by day, if you hit the goal exactly. */
   paceFrom: number;
   paceTo: number;
+  /** Days across, when the readings are too few to fill the length of the pace line. */
+  days?: number;
   width?: number;
   height?: number;
 };
@@ -22,6 +24,7 @@ export default function TrendChart({
   readings,
   paceFrom,
   paceTo,
+  days,
   width = 340,
   height = 152,
 }: Props) {
@@ -37,8 +40,9 @@ export default function TrendChart({
 
   // At least one step wide: on the first weigh-in there is no span to divide
   // by, and the dot and the pace line were drawn at NaN, which is nowhere.
-  const steps = Math.max(readings.length - 1, 1);
-  const x = (i: number) => left + ((right - left) * i) / steps;
+  const steps = days ?? Math.max(readings.length - 1, 1);
+  const at = (step: number) => left + ((right - left) * step) / steps;
+  const x = (i: number) => at(days === undefined ? i : readings[i].dayIndex);
   const y = (kg: number) => bottom - ((bottom - top) * (kg - lo)) / (hi - lo);
 
   const averages = readings
@@ -69,9 +73,9 @@ export default function TrendChart({
       ))}
 
       <Line
-        x1={x(0)}
+        x1={left}
         y1={y(paceFrom)}
-        x2={x(steps)}
+        x2={right}
         y2={y(paceTo)}
         stroke={t.status.under}
         strokeWidth={2}
@@ -80,7 +84,7 @@ export default function TrendChart({
       />
 
       {readings.map((r, i) => (
-        <Circle key={r.dayIndex} cx={x(i)} cy={y(r.kg)} r={2.6} fill={t.textMuted} />
+        <Circle key={i} testID={`reading-${i}`} cx={x(i)} cy={y(r.kg)} r={2.6} fill={t.textMuted} />
       ))}
 
       <Polyline
@@ -101,7 +105,17 @@ export default function TrendChart({
           stroke={t.bg}
           strokeWidth={2}
         />
-      ) : null}
+      ) : (
+        // No average to end on yet, so the newest morning is ringed instead.
+        <Circle
+          cx={x(readings.length - 1)}
+          cy={y(readings[readings.length - 1].kg)}
+          r={6}
+          fill="none"
+          stroke={t.text}
+          strokeWidth={2}
+        />
+      )}
     </Svg>
   );
 }
