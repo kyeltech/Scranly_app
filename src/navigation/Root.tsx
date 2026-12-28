@@ -593,6 +593,8 @@ export default function Root({
             return (
               <AddFood
                 created={created}
+                entries={entries}
+                today={today}
                 meal={meal}
                 onBack={navigation.goBack}
                 // The meal travels on, to the scanner too: you came in through

@@ -1,4 +1,4 @@
-import {food, recentFoods} from './foods';
+import {commonFoods, food} from './foods';
 
 /**
  * `meta` is the line under a food's name. It used to be typed out by hand with
@@ -23,6 +23,16 @@ describe('how a food describes itself', () => {
     expect(oats.meta).toBe('Quaker · 40 g · P 5 C 27 F 3');
   });
 
+  it('does not print the dust a scanned portion leaves behind', () => {
+    const scanned = food({
+      id: 'x', name: 'Cheddar', portion: '45 g', kcal: 187, proteinG: 11.417788461538462, carbsG: 0.045, fatG: 15.7,
+    });
+
+    expect(scanned.meta).toBe('45 g · P 11.4 C 0 F 15.7');
+    // The number itself is untouched; the diary adds up the true one.
+    expect(scanned.proteinG).toBe(11.417788461538462);
+  });
+
   it('leaves the brand out when the food has none', () => {
     const avocado = food({
       id: 'avocado',
@@ -38,7 +48,7 @@ describe('how a food describes itself', () => {
   });
 
   it('keeps the macros on every food, so a logged one can be added up', () => {
-    for (const f of recentFoods) {
+    for (const f of commonFoods) {
       expect(typeof f.proteinG).toBe('number');
       expect(typeof f.carbsG).toBe('number');
       expect(typeof f.fatG).toBe('number');

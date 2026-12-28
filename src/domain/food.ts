@@ -79,7 +79,9 @@ export type FoodItem = {
  */
 export function food(fields: Omit<FoodItem, 'meta'>): FoodItem {
   const {brand, portion, proteinG, carbsG, fatG} = fields;
-  const macros = `P ${proteinG} C ${carbsG} F ${fatG}`;
+  // One place, for reading only: a scanned portion's macros are fractions.
+  const read = (g: number) => Math.round(g * 10) / 10;
+  const macros = `P ${read(proteinG)} C ${read(carbsG)} F ${read(fatG)}`;
   return {
     ...fields,
     meta: [brand, portion, macros].filter(Boolean).join(' · '),

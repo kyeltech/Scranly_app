@@ -22,6 +22,10 @@ const launch = async (element: React.ReactElement) => {
  * closed, and nothing was written anywhere. These are what stop that coming
  * back.
  */
+/** Finds one of the foods that come with the app: nothing is listed until it is eaten. */
+const find = (text: string) =>
+  fireEvent.changeText(screen.getByLabelText('Search foods and brands'), text);
+
 describe('logging a food', () => {
   it('puts it on Today, and takes it off the budget', async () => {
     const diary = memoryDiary();
@@ -31,6 +35,7 @@ describe('logging a food', () => {
     expect(screen.getByText('1,815')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Log food'));
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
 
@@ -44,6 +49,7 @@ describe('logging a food', () => {
     await launch(<Root store={setUp()} diary={diary} initialRoute="Today" />);
 
     await fireEvent.press(screen.getByText('Log food'));
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
 
@@ -70,7 +76,9 @@ describe('logging a food', () => {
     await launch(<Root store={setUp()} diary={diary} initialRoute="Today" />);
 
     await fireEvent.press(screen.getByText('Log food'));
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
+    await find('milk');
     await fireEvent.press(screen.getByLabelText('Add Semi-skimmed milk'));
     await fireEvent.press(screen.getByText('Add 2 items'));
 
@@ -80,6 +88,20 @@ describe('logging a food', () => {
     expect(await diary.read()).toHaveLength(2);
   });
 
+  it('offers it back next time, from the diary and not a sample list', async () => {
+    await launch(<Root store={setUp()} diary={memoryDiary()} initialRoute="Today" />);
+    await fireEvent.press(screen.getByText('Log food'));
+    expect(screen.getByText(/Nothing yet this week/)).toBeTruthy();
+    await find('banana');
+    await fireEvent.press(screen.getByLabelText('Add Banana'));
+    await fireEvent.press(screen.getByText('Add 1 item'));
+
+    await fireEvent.press(screen.getByText('Log food'));
+    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
+    expect(screen.getByLabelText('Add Banana')).toBeTruthy();
+    expect(screen.queryByLabelText('Add Porridge oats')).toBeNull();
+  });
+
   it('opens on what was already logged, rather than a fixture day', async () => {
     const diary = memoryDiary();
     const first = await launch(
@@ -87,6 +109,7 @@ describe('logging a food', () => {
     );
 
     await fireEvent.press(screen.getByText('Log food'));
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
     await waitFor(() => expect(screen.getByText('1,663')).toBeTruthy());
@@ -191,6 +214,7 @@ describe('opening a food from the list', () => {
 
     await fireEvent.press(screen.getByText('Log food'));
     // Tap the row, not the +, so the detail opens rather than logging.
+    await find('oats');
     await fireEvent.press(screen.getByText('Porridge oats'));
 
     // On the detail: its energy, and the meal it will log to.
@@ -332,6 +356,7 @@ describe('which meal it lands in', () => {
     // The screen it opens says where the food is going.
     expect(screen.getByText('Add to Dinner')).toBeTruthy();
 
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
     await waitFor(() => expect(screen.getByText('1,663')).toBeTruthy());
@@ -348,6 +373,7 @@ describe('which meal it lands in', () => {
     await fireEvent.press(screen.getByText('Log food'));
     expect(screen.getByText('Add to Dinner')).toBeTruthy();
 
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
     await waitFor(() => expect(screen.getByText('1,663')).toBeTruthy());
@@ -362,6 +388,7 @@ describe('which meal it lands in', () => {
     );
 
     await fireEvent.press(screen.getByText('Log food'));
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByText('Add 1 item'));
     await waitFor(() => expect(screen.getByText('1,663')).toBeTruthy());
@@ -414,6 +441,7 @@ describe('what a portion looks like', () => {
 
     await fireEvent.press(screen.getByText('Log food'));
     // A banana: one medium, 118 g, 105 kcal.
+    await find('banana');
     await fireEvent.press(screen.getByText('Banana'));
     expect(screen.getByText('1 medium, 118 g')).toBeTruthy();
 
@@ -462,7 +490,7 @@ describe('a feature that is designed and not built', () => {
     await fireEvent.press(screen.getByText('Meals'));
     await fireEvent.press(screen.getByLabelText('Close'));
 
-    expect(screen.getByText('Porridge oats')).toBeTruthy();
+    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
     expect(screen.queryByText('Saved meals')).toBeNull();
   });
 });

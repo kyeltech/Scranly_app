@@ -25,6 +25,9 @@ appId: com.scranly
 # In through dinner's +, and the screen it opens says where the food is going.
 - tapOn: "Add to Dinner"
 - assertVisible: "Add to Dinner"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- hideKeyboard
 - tapOn: "Porridge oats"
 - tapOn: "Add to.*"
 

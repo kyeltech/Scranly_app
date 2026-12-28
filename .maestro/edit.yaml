@@ -19,6 +19,9 @@ appId: com.scranly
 
 - assertVisible: "Log food"
 - tapOn: "Add to Breakfast"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- hideKeyboard
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
 - assertVisible: "kcal left"

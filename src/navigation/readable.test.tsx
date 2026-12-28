@@ -129,6 +129,7 @@ describe('numbers, as they are read', () => {
 
     await fireEvent.press(screen.getByText('Log food'));
     expectReadable();
+    await fireEvent.changeText(screen.getByLabelText('Search foods and brands'), 'oats');
     await fireEvent.press(screen.getByText('Porridge oats'));
     expectReadable();
   });

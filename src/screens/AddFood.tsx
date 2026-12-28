@@ -4,7 +4,9 @@ import {Button, Screen, useActionBarInset} from '../ui';
 import {Barcode, Check, ChevronLeft, Close, Plus, SearchGlass} from '../ui/icons';
 import {withThousands} from '../lib/format';
 import {brand, type as type_, useTheme} from '../theme';
-import {FILTER_COPY, foodsFor, recentFoods, searchFoods} from '../fixtures/foods';
+import {searchFoods} from '../fixtures/foods';
+import {frequentFrom, matchingLogged, recentFrom} from '../domain/history';
+import type {DiaryEntry} from '../domain/diary';
 import {fromProduct, searchProducts, servingsFor} from '../readers/product';
 import type {SearchResult} from '../readers/product';
 import {noteFor} from '../domain/failure';
@@ -24,6 +26,20 @@ function matching(foods: FoodItem[], query: string): FoodItem[] {
   const needle = query.trim().toLowerCase();
   return needle ? foods.filter(f => f.name.toLowerCase().includes(needle)) : [];
 }
+
+/** The first of each. A food made here and eaten since is one food, not two. */
+function once(foods: FoodItem[]): FoodItem[] {
+  const seen = new Set<string>();
+  return foods.filter(f => !seen.has(f.id) && seen.add(f.id));
+}
+
+/** What an empty list says. */
+const EMPTY: Record<string, string> = {
+  Recent: 'Nothing yet this week. Search for a food and it lands here.',
+  Frequent: 'Nothing yet. What you log most will be here.',
+  'My foods': 'Nothing yet. Create a food and it lands here.',
+};
+
 const FILTERS = ['Recent', 'Frequent', 'My foods', 'Meals'];
 
 /**
@@ -34,9 +50,14 @@ const FILTERS = ['Recent', 'Frequent', 'My foods', 'Meals'];
  */
 const UNBUILT = ['Meals'];
 
+/** One empty diary, so a screen given none does not work it out on every render. */
+const NONE: DiaryEntry[] = [];
+
 export default function AddFood({
   meal = 'Lunch',
   created = [],
+  entries = NONE,
+  today,
   onBack,
   onSoon,
   onScan,
@@ -52,6 +73,10 @@ export default function AddFood({
    * else — you created it because nothing in the list was it.
    */
   created?: FoodItem[];
+  /** The whole diary. Recent and Frequent are read off it. */
+  entries?: DiaryEntry[];
+  /** Which day it is, for what counts as this week. */
+  today?: Date;
   onBack?: () => void;
   /** A chip that is designed and not built, by name. */
   onSoon?: (filter: string) => void;
@@ -67,7 +92,8 @@ export default function AddFood({
   const barInset = useActionBarInset();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(FILTERS[0]);
-  const [picked, setPicked] = useState<string[]>([]);
+  /** The foods, not their ids: one picked from a search outlives that search. */
+  const [picked, setPicked] = useState<FoodItem[]>([]);
   /** Open Food Facts results for the current query, and why there are none. */
   const [remote, setRemote] = useState<FoodItem[]>([]);
   /**
@@ -119,28 +145,37 @@ export default function AddFood({
   /** Foods made here, newest first — you created one because nothing else was it. */
   const mine = useMemo(() => [...created].reverse(), [created]);
 
-  const rows = useMemo(
+  const lists = useMemo(
     () =>
-      searching
-        ? [...matching(mine, query), ...searchFoods(query), ...remote]
-        : filter === 'Meals'
-        ? foodsFor(filter)
-        : [...mine, ...foodsFor(filter)],
-    [query, searching, filter, mine, remote],
+      ({
+        Recent: {head: 'EATEN THIS WEEK', foods: recentFrom(entries, today ?? new Date())},
+        Frequent: {head: 'MOST LOGGED', foods: frequentFrom(entries)},
+        'My foods': {head: 'FOODS YOU MADE', foods: mine},
+      } as Record<string, {head: string; foods: FoodItem[]}>),
+    [entries, today, mine],
   );
-  const copy = FILTER_COPY[filter] ?? FILTER_COPY.Recent;
-  const chosen = useMemo(
-    () =>
-      [...mine, ...recentFoods, ...searchFoods(query), ...remote].filter(f =>
-        picked.includes(f.id),
-      ),
-    [picked, query, mine, remote],
-  );
-  const total = chosen.reduce((sum, f) => sum + f.kcal, 0);
+  const list = lists[filter];
 
-  const toggle = (id: string) =>
+  const found = useMemo(
+    () =>
+      once([
+        ...matching(mine, query),
+        ...matchingLogged(entries, query),
+        ...searchFoods(query),
+        ...remote,
+      ]),
+    [mine, entries, query, remote],
+  );
+  const rows = searching ? found : list.foods;
+
+  const total = picked.reduce((sum, f) => sum + f.kcal, 0);
+
+  const has = (food: FoodItem) => picked.some(f => f.id === food.id);
+  const toggle = (food: FoodItem) =>
     setPicked(current =>
-      current.includes(id) ? current.filter(x => x !== id) : [...current, id],
+      current.some(f => f.id === food.id)
+        ? current.filter(f => f.id !== food.id)
+        : [...current, food],
     );
 
   return (
@@ -235,7 +270,7 @@ export default function AddFood({
         keyboardShouldPersistTaps="handled">
         <View style={styles.listHead}>
           <Text style={[type_.label, {color: t.textMuted}]}>
-            {searching ? `${rows.length} RESULTS` : copy.head}
+            {searching ? `${rows.length} RESULTS` : list.head}
           </Text>
           {searching ? (
             <Text style={[type_.caption, {color: t.textMuted}]}>Yours first</Text>
@@ -258,12 +293,12 @@ export default function AddFood({
           <Text style={[styles.none, {color: t.textMuted}]}>
             {searching
               ? `Nothing matches “${query.trim()}”. Create it once and it is yours from now on.`
-              : copy.empty ?? 'Nothing here yet.'}
+              : EMPTY[filter] ?? 'Nothing here yet.'}
           </Text>
         ) : null}
 
         {rows.map(food => {
-          const on = picked.includes(food.id);
+          const on = has(food);
           return (
             <View
               key={food.id}
@@ -287,7 +322,7 @@ export default function AddFood({
                 <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
               </Pressable>
               <Pressable
-                onPress={() => toggle(food.id)}
+                onPress={() => toggle(food)}
                 accessibilityRole="button"
                 accessibilityState={{selected: on}}
                 accessibilityLabel={on ? `Remove ${food.name}` : `Add ${food.name}`}
@@ -311,7 +346,7 @@ export default function AddFood({
           <Button
             label={`Add ${picked.length} ${picked.length === 1 ? 'item' : 'items'}`}
             sub={`${withThousands(total)} kcal`}
-            onPress={() => onAdd?.(chosen)}
+            onPress={() => onAdd?.(picked)}
           />
         </View>
       ) : null}

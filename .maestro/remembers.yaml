@@ -32,6 +32,9 @@ appId: com.scranly
 
 # Log something with a number worth checking afterwards.
 - tapOn: "Log food"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- hideKeyboard
 - tapOn: "Add Porridge oats"
 - tapOn: "Add 1 item"
 - assertVisible: "Week"

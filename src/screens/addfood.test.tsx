@@ -2,15 +2,100 @@ import React from 'react';
 import {fireEvent, render, screen} from '@testing-library/react-native';
 import AddFood from './AddFood';
 import {fromForm} from '../domain/food';
+import type {DiaryEntry} from '../domain/diary';
 import CreateFood from './CreateFood';
 
+const TODAY = new Date(2026, 8, 16);
+const ate = (name: string, date: string, over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+  id: `${date}-${name}`, date, foodId: name, name, portion: '40 g', portionG: 40,
+  kcal: 152, proteinG: 5, carbsG: 27, fatG: 3, meal: 'Breakfast', ...over,
+});
+
+/** Finds one of the foods that come with the app: nothing is listed until it is eaten. */
+const find = (text: string) =>
+  fireEvent.changeText(screen.getByLabelText('Search foods and brands'), text);
+
+describe('Add food, from your own diary', () => {
+  it('lists what you ate this week, and nothing you did not', async () => {
+    await render(<AddFood entries={[ate('Kedgeree', '2026-09-15')]} today={TODAY} />);
+
+    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
+    expect(screen.getByText('Kedgeree')).toBeTruthy();
+    expect(screen.queryByText('Porridge oats')).toBeNull();
+  });
+
+  it('puts what you log most first under Frequent', async () => {
+    await render(
+      <AddFood
+        entries={[ate('Kedgeree', '2026-09-14'), ate('Kedgeree', '2026-09-15'), ate('Toast', '2026-09-16')]}
+        today={TODAY}
+      />,
+    );
+    expect(screen.getAllByText(/^(Kedgeree|Toast)$/)[0].props.children).toBe('Toast');
+
+    await fireEvent.press(screen.getByText('Frequent'));
+    expect(screen.getAllByText(/^(Kedgeree|Toast)$/)[0].props.children).toBe('Kedgeree');
+  });
+
+  it('finds something you ate before the database does, and marks it yours', async () => {
+    await render(<AddFood entries={[ate('Chicken pie', '2026-05-01')]} today={TODAY} />);
+    await fireEvent.changeText(screen.getByLabelText('Search foods and brands'), 'chicken');
+
+    expect(screen.getAllByText(/^Chicken/)[0].props.children).toBe('Chicken pie');
+    expect(screen.getAllByText('YOURS')).toHaveLength(1);
+  });
+
+  it('logs it again at the amount you last had', async () => {
+    const onAdd = jest.fn();
+    await render(
+      <AddFood entries={[ate('Kedgeree', '2026-09-15', {portion: '300 g', portionG: 300, kcal: 450})]} today={TODAY} onAdd={onAdd} />,
+    );
+    await fireEvent.press(screen.getByLabelText('Add Kedgeree'));
+    await fireEvent.press(screen.getByText('Add 1 item'));
+
+    expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({id: 'Kedgeree', portion: '300 g', kcal: 450})]);
+  });
+
+  it('shows a food you made and then ate once, not twice', async () => {
+    const made = fromForm({name: 'Tuna', brand: '', servingG: '51', kcal: '55', proteinG: '', carbsG: '', fatG: ''})!;
+    await render(<AddFood created={[made]} entries={[ate('Tuna', '2026-09-16', {foodId: made.id})]} today={TODAY} />);
+
+    expect(screen.getAllByText('Tuna')).toHaveLength(1);
+  });
+
+  it('says so when there is nothing to count yet', async () => {
+    await render(<AddFood />);
+
+    await fireEvent.press(screen.getByText('Frequent'));
+    expect(screen.getByText(/Nothing yet. What you log most/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('My foods'));
+    expect(screen.getByText(/Nothing yet. Create a food/)).toBeTruthy();
+  });
+});
+
 describe('Add food', () => {
-  it('opens on what you actually eat, not on an empty search', async () => {
+  it('does not tell somebody new they have eaten things they have not', async () => {
     await render(<AddFood />);
 
     expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
-    expect(screen.getByText('Porridge oats')).toBeTruthy();
+    expect(screen.getByText(/Nothing yet this week. Search for a food/)).toBeTruthy();
+    expect(screen.queryByText('Porridge oats')).toBeNull();
     expect(screen.getByText('Create a food')).toBeTruthy();
+  });
+
+  it('keeps what you picked while you search for the next thing', async () => {
+    const onAdd = jest.fn();
+    await render(<AddFood onAdd={onAdd} />);
+    await find('oats');
+    await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
+    await fireEvent.press(screen.getByLabelText('Clear search'));
+    expect(screen.getByText('Add 1 item')).toBeTruthy();
+
+    await find('milk');
+    await fireEvent.press(screen.getByLabelText('Add Semi-skimmed milk'));
+    await fireEvent.press(screen.getByText('Add 2 items'));
+
+    expect(onAdd.mock.calls[0][0].map((f: {id: string}) => f.id)).toEqual(['oats', 'milk']);
   });
 
   it('replaces the list with results as soon as you type', async () => {
@@ -23,8 +108,8 @@ describe('Add food', () => {
 
     expect(screen.getByText('6 RESULTS')).toBeTruthy();
     expect(screen.getByText('Chicken breast, grilled')).toBeTruthy();
-    // Your own foods rank above the database.
-    expect(screen.getAllByText('YOURS').length).toBeGreaterThan(0);
+    // Nothing logged and nothing made, so none of it is theirs.
+    expect(screen.queryByText('YOURS')).toBeNull();
     expect(screen.queryByText('EATEN THIS WEEK')).toBeNull();
   });
 
@@ -43,9 +128,11 @@ describe('Add food', () => {
     const onAdd = jest.fn();
     await render(<AddFood onAdd={onAdd} />);
 
+    await find('oats');
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     expect(screen.getByText('Add 1 item')).toBeTruthy();
 
+    await find('milk');
     await fireEvent.press(screen.getByLabelText('Add Semi-skimmed milk'));
     expect(screen.getByText('Add 2 items')).toBeTruthy();
     expect(screen.getByText('250 kcal')).toBeTruthy();
@@ -61,6 +148,7 @@ describe('Add food', () => {
   it('opens the food rather than logging it when you tap the row', async () => {
     const onOpenDetail = jest.fn();
     await render(<AddFood onOpenDetail={onOpenDetail} />);
+    await find('oats');
 
     await fireEvent.press(screen.getByText('Porridge oats'));
 
@@ -74,6 +162,7 @@ describe('Add food', () => {
   it('lets you change your mind about an item', async () => {
     await render(<AddFood />);
 
+    await find('oats');
     // The + adds it; the control then offers to take it back off.
     await fireEvent.press(screen.getByLabelText('Add Porridge oats'));
     await fireEvent.press(screen.getByLabelText('Remove Porridge oats'));
@@ -130,7 +219,7 @@ describe('Create a food', () => {
 
 describe('The filter chips on Add food', () => {
   it('starts on Recent and swaps the list when another is picked', async () => {
-    await render(<AddFood />);
+    await render(<AddFood entries={[ate('Kedgeree', '2026-09-16')]} today={TODAY} />);
 
     expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
 
@@ -139,18 +228,8 @@ describe('The filter chips on Add food', () => {
 
     await fireEvent.press(screen.getByText('My foods'));
     expect(screen.getByText('FOODS YOU MADE')).toBeTruthy();
-    expect(screen.getByText('Mum’s jollof rice')).toBeTruthy();
-  });
-
-  it('sorts Frequent by how often a food is logged, which is the point of it', async () => {
-    await render(<AddFood />);
-    await fireEvent.press(screen.getByText('Frequent'));
-
-    const names = screen.getAllByRole('button').map(b => b.props.accessibilityState);
-    expect(names.length).toBeGreaterThan(0);
-    // Porridge oats is his most-logged food, so it heads the list.
-    const rows = screen.getAllByText(/Porridge oats|Peanut butter, smooth/);
-    expect(rows[0].props.children).toBe('Porridge oats');
+    // Eaten is not the same as made.
+    expect(screen.queryByText('Kedgeree')).toBeNull();
   });
 
   it('keeps the chips out of the way while searching', async () => {
@@ -180,25 +259,20 @@ describe('your own foods', () => {
     fatG: '0.5',
   })!;
 
-  it('shows one you made among the recent foods', async () => {
-    await render(<AddFood created={[tuna]} />);
-
-    expect(screen.getByText('Skipjack tuna')).toBeTruthy();
-    expect(screen.getByText('Aldi · 51 g · P 12.7 C 0 F 0.5')).toBeTruthy();
-  });
-
   it('lists it under My foods', async () => {
     await render(<AddFood created={[tuna]} />);
 
     await fireEvent.press(screen.getByText('My foods'));
 
     expect(screen.getByText('Skipjack tuna')).toBeTruthy();
+    expect(screen.getByText('Aldi · 51 g · P 12.7 C 0 F 0.5')).toBeTruthy();
   });
 
   it('hands it back when it is picked, like any other food', async () => {
     const onAdd = jest.fn();
     await render(<AddFood created={[tuna]} onAdd={onAdd} />);
 
+    await fireEvent.press(screen.getByText('My foods'));
     await fireEvent.press(screen.getByLabelText('Add Skipjack tuna'));
     await fireEvent.press(screen.getByText('Add 1 item'));
 
@@ -227,8 +301,8 @@ describe('a filter that is not built', () => {
 
     await fireEvent.press(screen.getByText('Meals'));
 
-    // Still the recent foods, not a blank screen behind the sheet.
-    expect(screen.getByText('Porridge oats')).toBeTruthy();
+    // Still the recent list behind the sheet.
+    expect(screen.getByText('EATEN THIS WEEK')).toBeTruthy();
   });
 
   it('keeps the chips that do work switching the list', async () => {

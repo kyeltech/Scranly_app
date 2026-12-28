@@ -96,6 +96,7 @@ describe('logging', () => {
   it('keeps the weight and the food, which is what makes editing possible', async () => {
     const diary = await open();
     await fireEvent.press(screen.getByText('Log food'));
+    await fireEvent.changeText(screen.getByLabelText('Search foods and brands'), 'yoghurt');
     await fireEvent.press(screen.getByLabelText('Add Greek yoghurt, 0%'));
     await fireEvent.press(screen.getByText('Add 1 item'));
 

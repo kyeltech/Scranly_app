@@ -66,6 +66,9 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | B2 | Type two letters only | Nothing searched — too short to be worth a call |
 | B3 | Turn the network off, search "chicken" | One line: "No connection — showing your foods only", and the local matches still listed |
 | B4 | Keep typing after that line appears | The line goes at once, before the next search runs |
+| B0 | On a fresh install, Today → Log food | EATEN THIS WEEK is empty and says so, with no sample foods |
+| B0a | Search for two foods, add both, then Log food again | EATEN THIS WEEK, with only those two, newest first |
+| B0b | Change one to another amount, then Log food | It comes back at the new amount |
 | B5 | Your own created foods vs database hits | Yours rank above the database |
 
 ## C. The food detail screen
