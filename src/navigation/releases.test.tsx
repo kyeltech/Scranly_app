@@ -99,22 +99,34 @@ describe('the first launch after an update', () => {
 });
 
 describe('a first install', () => {
-  it('says nothing at all — onboarding is the welcome', async () => {
+  it('says nothing at all, because onboarding is the welcome, and notes where they came in', async () => {
     const seen = memorySeen();
+    await launch(<Root store={memoryStore()} seen={seen} {...build} now={fresh} />);
+
+    expect(screen.queryByText('WHAT’S NEW')).toBeNull();
+    // So the next release is the first they are told about.
+    expect(await seen.read()).toBe(current.id);
+  });
+});
+
+describe('an update from a build that said nothing', () => {
+  it('tells somebody who has been using the app what changed', async () => {
+    await launch(
+      <Root store={setUp()} seen={memorySeen()} {...build} now={fresh} initialRoute="Today" />,
+    );
+
+    expect(await screen.findByText('WHAT’S NEW')).toBeTruthy();
+  });
+});
+
+describe('when the last release read cannot be looked up', () => {
+  it('says nothing, rather than raising the same sheet on every launch', async () => {
+    const seen = {read: () => Promise.reject(new Error('no disk')), write: async () => {}};
     await launch(
       <Root store={setUp()} seen={seen} {...build} now={fresh} initialRoute="Today" />,
     );
 
     expect(screen.queryByText('WHAT’S NEW')).toBeNull();
-  });
-
-  it('notes where they came in, so the next release is the first they see', async () => {
-    const seen = memorySeen();
-    await launch(
-      <Root store={setUp()} seen={seen} {...build} now={fresh} initialRoute="Today" />,
-    );
-
-    expect(await seen.read()).toBe(current.id);
   });
 });
 

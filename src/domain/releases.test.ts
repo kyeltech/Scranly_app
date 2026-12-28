@@ -19,6 +19,9 @@ import {
   releaseFor,
 } from './releases';
 
+/* Node's own module, typed here for the same reason as committrailers.test.ts. */
+const {readFileSync} = require('fs') as {readFileSync: (path: string, as: 'utf8') => string};
+
 /** A made-up run of releases, so the tests do not move every time one ships. */
 const list: Release[] = [
   {id: '1.0 (5)', version: '1.0', build: '5', on: '2026-11-15', lines: ['The fifth']},
@@ -53,6 +56,15 @@ describe('what a launch should show', () => {
 
     expect(sheet).toEqual([]);
     expect(remember).toBe('1.0 (5)');
+  });
+
+  it('shows this release to somebody already set up, whose build never noted itself', () => {
+    // A build with no entry writes nothing down. Everybody who joined on one
+    // looked like a first install when the next came out, and was told nothing.
+    const {sheet, remember} = launch(list, '1.0', '5', undefined, true);
+
+    expect(sheet.map(r => r.id)).toEqual(['1.0 (5)']);
+    expect(remember).toBeUndefined();
   });
 
   it('shows nothing again once this release has been seen', () => {
@@ -178,6 +190,13 @@ describe('the one row on Today', () => {
 });
 
 describe('the release list that ships', () => {
+  it('has nothing for a build later than the one being made, which nobody would see', () => {
+    const project = readFileSync('ios/Scranly.xcodeproj/project.pbxproj', 'utf8');
+    const building = Number(/CURRENT_PROJECT_VERSION = (\d+);/.exec(project)?.[1]);
+
+    expect(Number(RELEASES[0].build)).toBeLessThanOrEqual(building);
+  });
+
   it('is newest first, so the sheet can slice it', () => {
     const dates = RELEASES.map(r => r.on);
     expect([...dates].sort().reverse()).toEqual(dates);

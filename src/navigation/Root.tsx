@@ -392,33 +392,29 @@ export default function Root({
 
   useEffect(() => {
     let live = true;
-    const decide = (lastSeen: string | undefined) => {
-      const {sheet: show, remember} = launch(RELEASES, version, build, lastSeen);
-      // A first install has nothing to dismiss, so it is noted here and the
-      // sheet skipped — onboarding is the welcome. Everything else is written
-      // on dismissal, because a sheet killed by a crash is one nobody read.
-      if (remember !== undefined) {
-        seen.write(remember).catch(() => {});
-      }
-      if (live && show.length > 0) {
-        setSheet(show);
-      }
-    };
-    const peeked = seen.peek?.();
-    if (peeked !== undefined) {
-      decide(peeked);
-      return undefined;
-    }
-    // A store that cannot answer and a store with nothing in it both mean no
-    // sheet, which is the safe way to be wrong about this.
-    seen
-      .read()
-      .catch(() => undefined)
-      .then(decide);
+    // Asked of the store and not of the state above it, which onboarding fills
+    // in part way through a first launch. If either cannot answer, this counts
+    // as a first install and no sheet: the safe way to be wrong about it.
+    const was = store.peek?.();
+    Promise.all([seen.read(), was === undefined ? store.read() : was])
+      .then(([lastSeen, setUp]) => ({lastSeen, alreadySetUp: setUp !== null}))
+      .catch(() => ({lastSeen: undefined, alreadySetUp: false}))
+      .then(({lastSeen, alreadySetUp}) => {
+        const {sheet: show, remember} = launch(RELEASES, version, build, lastSeen, alreadySetUp);
+        // A first install has nothing to dismiss, so it is noted here and the
+        // sheet skipped — onboarding is the welcome. Everything else is written
+        // on dismissal, because a sheet killed by a crash is one nobody read.
+        if (remember !== undefined) {
+          seen.write(remember).catch(() => {});
+        }
+        if (live && show.length > 0) {
+          setSheet(show);
+        }
+      });
     return () => {
       live = false;
     };
-  }, [seen, version, build]);
+  }, [seen, store, version, build]);
 
   /** Dismissed, and so read: the newest of them is written down. */
   const readSheet = () => {
