@@ -131,6 +131,9 @@ hosted ubuntu runner: emulators need KVM, which GitHub's Linux runners have and 
 runners do not. Locally `yarn e2e` does the whole thing on the `Pixel_9_Pro` AVD — boots it
 if it is not running, builds, installs and runs the flows.
 
+In CI, `scripts/ready.sh` runs before the flows: it closes any part of Android that froze during
+the boot and opens the app once. It never closes a box about Scranly; that fails the run.
+
 Both build a **release** APK. A debug APK loads its JavaScript from Metro, so a flow run against
 one tests whatever Metro is serving rather than what is checked out. Release carries its own
 bundle, and `release` is signed with the debug keystore here, so it needs no secrets.

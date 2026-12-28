@@ -76,6 +76,7 @@ jobs:
           script: |
             adb shell settings put secure stylus_handwriting_enabled 0
             adb install -r android/app/build/outputs/apk/release/app-release.apk
+            sh scripts/ready.sh
             maestro test -e APP_ID=$(sh scripts/app-id.sh) .maestro
 
       # The flow output names the failing step and keeps the screenshot it
