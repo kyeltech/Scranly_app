@@ -25,6 +25,36 @@ describe('Today', () => {
     expect(screen.queryByText('kcal left')).toBeNull();
   });
 
+  it('keeps a big number inside the ring, with its minus sign', async () => {
+    const wayOver = {...anOverBudgetDay, kcalEaten: 3045, kcalRemaining: -1215};
+    await render(<Today day={wayOver} />);
+
+    const figure = screen.getByText('\u22121,215');
+    expect(StyleSheet.flatten(figure.props.style).fontSize).toBeLessThan(45);
+    // The ring does not grow with the text size set on the phone, so nor can this.
+    expect(figure.props.allowFontScaling).toBe(false);
+  });
+
+  it('talks about the week only when there is more than a day of it', async () => {
+    const said = async (days: number, past = false) => {
+      const view = await render(
+        <Today day={{...anOverBudgetDay, past, weekNote: {kcal: 142, under: false, days}}} />,
+      );
+      const words = screen.getByText(/142 over$/);
+      expect(words).toBeTruthy();
+      const text = screen.getByTestId('week-note');
+      const line = within(text).getByText(/you (are|were)/);
+      const out = String(line.props.children[0]);
+      await view.unmount();
+      return out;
+    };
+
+    expect(await said(3)).toBe('This week you are');
+    // Alone, the week is the day, and 'this week' was the same number twice.
+    expect(await said(1)).toBe('Today you are');
+    expect(await said(1, true)).toBe('That day you were');
+  });
+
   it('offers the whole budget, not a zero, on a day with nothing logged', async () => {
     await render(<Today day={aFreshDay} />);
 
@@ -64,6 +94,14 @@ describe('Today', () => {
     expect(colourOf('146 / 146g')).toBe(colourOf('142 / 188g'));
   });
 
+  it('draws a gear on the way to Settings, not a target', async () => {
+    await render(<Today day={aNormalDay} />);
+
+    expect(
+      within(screen.getByRole('button', {name: 'Settings'})).getByTestId('gear'),
+    ).toBeTruthy();
+  });
+
   it('reaches Weight and Settings from the header, since there is no tab bar', async () => {
     const onWeek = jest.fn();
     const onSettings = jest.fn();
@@ -71,7 +109,7 @@ describe('Today', () => {
       <Today day={aNormalDay} onWeek={onWeek} onSettings={onSettings} />,
     );
 
-    await fireEvent.press(screen.getByText('Week'));
+    await fireEvent.press(screen.getByText('Weight'));
     await fireEvent.press(screen.getByLabelText('Settings'));
 
     expect(onWeek).toHaveBeenCalled();

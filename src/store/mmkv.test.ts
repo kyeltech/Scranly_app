@@ -1,7 +1,10 @@
 import {createMMKV} from 'react-native-mmkv';
 import {
   DIARY_KEY,
+  MEALS_KEY,
   mmkvDiary,
+  mmkvFoods,
+  mmkvMeals,
   mmkvStore,
   mmkvWeight,
   SETUP_KEY,
@@ -9,6 +12,7 @@ import {
   WEIGHT_KEY,
 } from './mmkv';
 import type {DiaryEntry} from '../domain/diary';
+import {food} from '../domain/food';
 import {kyel, kyelsGoal} from '../fixtures/profile';
 
 /**
@@ -205,6 +209,40 @@ const logged = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
 });
 
 describe('the MMKV diary', () => {
+  it('changes one entry in place, and leaves the order alone', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.add(logged({id: 'b'}));
+
+    await diary.update(logged({id: 'a', kcal: 1}));
+
+    expect((await diary.read()).map(e => [e.id, e.kcal])).toEqual([['a', 1], ['b', logged().kcal]]);
+  });
+
+  it('refuses to change an entry that is not there', async () => {
+    await expect(mmkvDiary().update(logged({id: 'gone'}))).rejects.toThrow(/no longer/);
+  });
+
+  it('puts an entry back where it was', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.add(logged({id: 'c'}));
+
+    await diary.insert(logged({id: 'b'}), 1);
+
+    expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('adds several in one write, and takes them out in one', async () => {
+    const diary = mmkvDiary();
+    await diary.add(logged({id: 'a'}));
+    await diary.addAll([logged({id: 'b'}), logged({id: 'c'})]);
+    expect((await diary.read()).map(e => e.id)).toEqual(['a', 'b', 'c']);
+
+    await diary.removeAll(['a', 'c']);
+    expect((await diary.read()).map(e => e.id)).toEqual(['b']);
+  });
+
   it('is empty on a fresh install', async () => {
     await expect(mmkvDiary().read()).resolves.toEqual([]);
   });
@@ -280,6 +318,41 @@ describe('the MMKV diary', () => {
     it('rejects a removal too, rather than reporting a deletion that never happened', async () => {
       await expect(mmkvDiary().remove('a')).rejects.toThrow(/not registered/);
     });
+  });
+});
+
+describe('the MMKV foods and saved meals', () => {
+  const oats = food({id: 'oats', name: 'Oats', portion: '40 g', kcal: 152, proteinG: 5, carbsG: 27, fatG: 3});
+  const meal = {id: 'm', name: 'Usual breakfast', items: [{foodId: 'oats', portionG: 40}]};
+
+  it('keeps foods, corrects one where it stands and takes one out', async () => {
+    await mmkvFoods().addAll([oats, {...oats, id: 'b'}]);
+    await mmkvFoods().update({...oats, kcal: 150});
+    expect((await mmkvFoods().read()).map(f => [f.id, f.kcal])).toEqual([['oats', 150], ['b', 152]]);
+    await expect(mmkvFoods().update({...oats, id: 'gone'})).rejects.toThrow(/no longer/);
+
+    await mmkvFoods().remove('oats');
+    expect((await mmkvFoods().read()).map(f => f.id)).toEqual(['b']);
+  });
+
+  it('keeps meals across a relaunch, and drops only a damaged one', async () => {
+    await expect(mmkvMeals().read()).resolves.toEqual([]);
+    await mmkvMeals().write([meal]);
+    expect(mmkvMeals().peek?.()).toEqual([meal]);
+
+    mmkvMock.__setRaw(MEALS_KEY, JSON.stringify([meal, {id: 'x', name: 'Hollow', items: []}]));
+    await expect(mmkvMeals().read()).resolves.toEqual([meal]);
+    mmkvMock.__setRaw(MEALS_KEY, '{not json');
+    await expect(mmkvMeals().read()).resolves.toEqual([]);
+  });
+
+  it('refuses out loud when there is nowhere to write', async () => {
+    mmkvMock.__setMmkvNative(false);
+    await expect(mmkvMeals().write([meal])).rejects.toThrow(/not registered/);
+    await expect(mmkvFoods().addAll([oats])).rejects.toThrow(/not registered/);
+    await expect(mmkvFoods().update(oats)).rejects.toThrow(/not registered/);
+    await expect(mmkvFoods().remove('oats')).rejects.toThrow(/not registered/);
+    expect(mmkvMeals().peek?.()).toBeUndefined();
   });
 });
 

@@ -1,0 +1,59 @@
+# Quick add: numbers with no food behind them, and changing them afterwards.
+#
+# A blank is not nought, so the button waits for all four.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
+
+- assertVisible: "Log food"
+- tapOn: "Add to Lunch"
+- tapOn: "Quick add"
+- assertVisible: "Just the numbers, with no food attached"
+# The keyboard is already open on the calories. For the rest, the words above a
+# box and the box itself share a name, so the second match is the one to type in.
+# Not the "0" hint inside it: that is also a key on the keypad.
+- inputText: "250"
+# Closed on purpose: a box left blank is only pointed out once the keyboard is away.
+- hideKeyboard
+- assertVisible: "Protein, carbs and fat are still blank.*"
+- tapOn:
+    text: "PROTEIN"
+    index: 1
+# From here to the button the keyboard stays open, as it would for anybody. A box
+# or a button behind it would have its tap land on the keys instead.
+- inputText: "10"
+- assertVisible: "Carbs and fat are still blank.*"
+
+- tapOn:
+    text: "CARBS"
+    index: 1
+- inputText: "30"
+- tapOn:
+    text: "FAT"
+    index: 1
+- inputText: "10"
+- assertNotVisible: ".*still blank.*"
+# By its calories: "Add to Lunch" is also the title of the screen behind.
+- tapOn: "250 kcal"
+
+# Off the budget, and a line of its own.
+- assertVisible: "250 of .*"
+- scrollUntilVisible:
+    element:
+      text: "Quick add"
+    centerElement: true
+
+# Opened again it has numbers to change, and no amount in grams.
+- tapOn: "Quick add"
+- assertVisible: "No changes yet"
+- assertVisible: "Delete from today"
+- tapOn: "Delete from today"
+- assertVisible: "Quick add deleted"

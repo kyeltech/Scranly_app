@@ -290,12 +290,10 @@ describe('PortionEdit', () => {
   });
 
   it('lifts the sheet clear of the keyboard', async () => {
-    // Asserted as a prop, like the other keyboard guards: the effect needs a
-    // real keyboard, so there is nothing here to press. The bug it pins is a
-    // field at the bottom of the screen typed into behind the keyboard.
+    // How far it moves is measured in keyboard.test.tsx.
     await render(<PortionEdit guessG={150} />);
 
-    expect(screen.getByTestId('sheet-lift')).toBeTruthy();
+    expect(screen.getByTestId('keyboard-lift')).toBeTruthy();
   });
 
   it('closes from the viewfinder without saving', async () => {

@@ -398,3 +398,64 @@ describe('A panel printed as a run of text', () => {
     expect(reading.perServing.energyKcal).toBe(75);
   });
 });
+
+/**
+ * Found on a real pack: salt printed as 0.89 g came back as 160 g. Whatever put
+ * the 160 on that row, no food is 160 g of salt per 100 g, and the reader said
+ * so with a straight face.
+ */
+describe('a figure that cannot be right', () => {
+  const rest = ['Energy 836kJ / 200kcal  1338kJ / 320kcal', 'Fat 8.1g 13.0g', 'Protein 9.0g 14.4g'];
+
+  it('leaves salt blank rather than reading 160 g of it, and says which line', () => {
+    const reading = parseLabel([...rest, 'Salt 160g']);
+    expect(reading.per100.salt).toBeUndefined();
+    expect(reading.unread).toEqual(['Salt 160g']);
+    expect(isUsable(reading)).toBe(true);
+  });
+
+  it('does not guess a column for the figure beside it', () => {
+    const reading = parseLabel([...rest, 'Salt 160g 0.89g']);
+    expect(reading.per100.salt).toBeUndefined();
+    expect(reading.perServing.salt).toBeUndefined();
+  });
+
+  it('takes the real row when there is one further down', () => {
+    const reading = parseLabel(['Salt 160g', ...rest, 'Salt 0.89g 1.42g']);
+    expect(reading.per100.salt).toBe(0.89);
+    expect(reading.perServing.salt).toBe(1.42);
+    expect(reading.unread).toEqual([]);
+  });
+
+  it('drops it from the serving column too, and keeps the good one', () => {
+    const reading = parseLabel([...rest, 'Salt 0.89g 160g']);
+    expect(reading.per100.salt).toBe(0.89);
+    expect(reading.perServing.salt).toBeUndefined();
+    expect(reading.unread).toEqual(['Salt 0.89g 160g']);
+  });
+
+  it('believes a serving bigger than 100 g', () => {
+    const reading = parseLabel([
+      'Energy 200kcal 800kcal',
+      'Carbohydrate 30g 120g',
+      'Salt 0.89g 3.56g',
+    ]);
+    expect(reading.perServing.carbs).toBe(120);
+    expect(reading.perServing.salt).toBe(3.56);
+    expect(reading.unread).toEqual([]);
+  });
+
+  it('does not take kilojoules for calories when the units are missing', () => {
+    expect(parseLabel(['Energy 1728 416']).per100.energyKcal).toBeUndefined();
+  });
+
+  it('allows the most there can be: oil, sugar and salt itself', () => {
+    expect(parseLabel(['Energy 3700kJ / 900kcal']).per100.energyKcal).toBe(900);
+    expect(parseLabel(['Fat 100g']).per100.fat).toBe(100);
+    expect(parseLabel(['Salt 99.8g']).per100.salt).toBe(99.8);
+  });
+
+  it('reads salt stated in milligrams', () => {
+    expect(parseLabel(['Salt 890mg']).per100.salt).toBe(0.89);
+  });
+});

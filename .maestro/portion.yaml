@@ -12,21 +12,17 @@
 # stand-in walks itself to the Mature Cheddar fixture, which is the product
 # asserted here. The live Open Food Facts path has no automatable home — see
 # the header of scan.yaml.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 - assertVisible: "Log food"
 - tapOn: "Log food"
@@ -54,13 +50,13 @@ appId: com.scranly
 - tapOn: "Edit amount"
 - eraseText: 10
 - inputText: "450"
-- hideKeyboard
 - assertVisible: "450"
 
+# With the keyboard still open: the button has to have moved up with the sheet.
 # Saving logs it. The screen used to close on the button and lose the portion,
 # which read as the save doing nothing.
 - tapOn: "Save this portion"
-- assertVisible: "Week"
+- assertVisible: "Log food"
 # Macros are whole grams. 450 g of this one is 34.68 g of protein, and the
 # screen once printed every decimal of it.
 - assertVisible: "35 / .*g"

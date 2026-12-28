@@ -7,7 +7,7 @@
  * never costs somebody the words they just wrote.
  */
 import React from 'react';
-import {Clipboard} from 'react-native';
+import {Clipboard, Keyboard} from 'react-native';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react-native';
 import Feedback from './Feedback';
 import type {SendResult} from '../readers/feedback';
@@ -53,7 +53,7 @@ describe('sending', () => {
   it('counts the taps on the button', async () => {
     await render(<Feedback release="1.0 (4)" send={sends()} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
 
     expect(screen.getByText('Send')).toBeTruthy();
     expect(screen.getByText('1 picked')).toBeTruthy();
@@ -63,30 +63,41 @@ describe('sending', () => {
     const send = sends();
     await render(<Feedback release="1.0 (4)" send={send} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.changeText(screen.getByLabelText('Anything else'), 'let me log twice');
     await fireEvent.press(screen.getByText('Send'));
 
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        wants: ['Saved meals'],
+        wants: ['Recipes'],
         anything: 'let me log twice',
         release: '1.0 (4)',
       }),
     );
-    expect(await screen.findByText(/Sent, and read/)).toBeTruthy();
+    expect(await screen.findByText('Sent, thank you')).toBeTruthy();
   });
 
-  it('empties the form once it is gone, so the screen is only what is unsent', async () => {
-    await render(<Feedback release="1.0 (4)" send={sends()} />);
+  it('puts the form away once it is gone, so nobody wonders whether it went', async () => {
+    const onBack = jest.fn();
+    await render(<Feedback release="1.0 (4)" send={sends()} onBack={onBack} />);
 
     await fireEvent.press(screen.getByText('Water'));
-    await fireEvent.changeText(screen.getByLabelText('Anything else'), 'gone now');
     await fireEvent.press(screen.getByText('Send'));
-    await screen.findByText(/Sent, and read/);
+    await screen.findByText('Sent, thank you');
 
-    expect(screen.queryByDisplayValue('gone now')).toBeNull();
-    expect(screen.getByText('Pick one, or write a line')).toBeTruthy();
+    expect(screen.queryByText('WHAT WOULD YOU LOVE TO SEE')).toBeNull();
+    await fireEvent.press(screen.getByText('Done'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the keyboard, or it would sit over the answer', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await render(<Feedback release="1.0 (4)" send={hangs()} />);
+    await fireEvent.press(screen.getByText('Water'));
+
+    await fireEvent.press(screen.getByText('Send'));
+
+    expect(dismiss).toHaveBeenCalled();
   });
 
   it('will not send twice while the first one is in the air', async () => {
@@ -101,15 +112,16 @@ describe('sending', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('drops the sent line the moment they write something else', async () => {
+  it('offers a clean form for something else', async () => {
     await render(<Feedback release="1.0 (4)" send={sends()} />);
-    await fireEvent.press(screen.getByText('Water'));
+    await fireEvent.changeText(screen.getByLabelText('Anything else'), 'gone now');
     await fireEvent.press(screen.getByText('Send'));
-    await screen.findByText(/Sent, and read/);
+    await screen.findByText('Sent, thank you');
 
-    await fireEvent.changeText(screen.getByLabelText('What’s confusing?'), 'more');
+    await fireEvent.press(screen.getByText('Send something else'));
 
-    expect(screen.queryByText(/Sent, and read/)).toBeNull();
+    expect(screen.queryByDisplayValue('gone now')).toBeNull();
+    expect(screen.getByText('Pick one, or write a line')).toBeTruthy();
   });
 });
 
@@ -117,7 +129,7 @@ describe('when it will not go', () => {
   it('says which failure it was, without talking about barcodes', async () => {
     await render(<Feedback release="1.0 (4)" send={fails('offline')} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.press(screen.getByText('Send'));
 
     expect(await screen.findByText('No connection')).toBeTruthy();
@@ -146,7 +158,7 @@ describe('when it will not go', () => {
     await fireEvent.press(screen.getByText('Send'));
     await fireEvent.press(await screen.findByText('Try again'));
 
-    expect(await screen.findByText(/Sent, and read/)).toBeTruthy();
+    expect(await screen.findByText('Sent, thank you')).toBeTruthy();
     expect(send).toHaveBeenCalledTimes(2);
   });
 
@@ -154,11 +166,11 @@ describe('when it will not go', () => {
     const copy = jest.spyOn(Clipboard, 'setString').mockImplementation(() => {});
     await render(<Feedback release="1.0 (4)" send={fails('offline')} />);
 
-    await fireEvent.press(screen.getByText('Saved meals'));
+    await fireEvent.press(screen.getByText('Recipes'));
     await fireEvent.press(screen.getByText('Send'));
     await fireEvent.press(await screen.findByText('Copy it instead'));
 
-    expect(copy).toHaveBeenCalledWith(expect.stringContaining('Saved meals'));
+    expect(copy).toHaveBeenCalledWith(expect.stringContaining('Recipes'));
     expect(screen.getByText(/Copied/)).toBeTruthy();
     expect(screen.queryByText('No connection')).toBeNull();
   });

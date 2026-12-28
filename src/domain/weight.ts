@@ -40,6 +40,11 @@ export type Trend = {
   /** What the goal needs from here. */
   neededRateKgPerWeek: number;
   onTrack: boolean;
+  /**
+   * Too soon for a rate: there are not yet two different averages to compare.
+   * `onTrack` means nothing until this is false.
+   */
+  early: boolean;
   weeksRemaining: number;
 };
 
@@ -77,6 +82,7 @@ export function trend(
     rateKgPerWeek,
     neededRateKgPerWeek,
     // A hair under still counts — the alternative is an app that cries wolf.
+    early: spanWeeks <= 0,
     onTrack: rateKgPerWeek >= neededRateKgPerWeek * 0.95,
     weeksRemaining,
   };

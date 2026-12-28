@@ -12,21 +12,17 @@
 # outcomes are driven, with the lookup stubbed, in
 # src/screens/scan/lookup.test.tsx; the words themselves are checked in
 # src/domain/failure.test.ts. The live path has no other automatable home.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 # In through Today's Log food, onto Add food, which carries the barcode button.
 - assertVisible: "Log food"
@@ -40,7 +36,23 @@ appId: com.scranly
 - extendedWaitUntil:
     visible: "Mature Cheddar"
     timeout: 20000
+# The example states none of these, and says so rather than showing a zero.
+- assertVisible: "Fibre, not stated"
+- assertVisible: "Salt, not stated"
 
 # And back out.
 - tapOn: "Close"
 - assertVisible: "EATEN THIS WEEK"
+
+# From Create a food, a scan fills in the form rather than logging the food and
+# coming back to an empty one.
+- tapOn: "Create a food"
+- tapOn: "Scan the packet instead"
+# Android starts on the label, having no barcode reader; iPhone starts on the barcode.
+- tapOn: "Barcode"
+- extendedWaitUntil:
+    visible: "Fill in the form"
+    timeout: 20000
+- tapOn: "Fill in the form"
+- assertVisible: "Mature Cheddar"
+- assertVisible: "Cathedral City"

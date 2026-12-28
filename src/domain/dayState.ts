@@ -97,7 +97,7 @@ function weekNoteFor(
   const eaten = sum(inWeek, e => e.kcal);
   const budget = targets.kcal * loggedDays;
 
-  return {kcal: Math.abs(eaten - budget), under: eaten < budget};
+  return {kcal: Math.abs(eaten - budget), under: eaten < budget, days: loggedDays};
 }
 
 /** The ISO dates of the `count` days ending on `iso`, that day included. */
@@ -126,7 +126,8 @@ function startersFrom(entries: DiaryEntry[]): Starter[] | undefined {
   const byName = new Map<string, {entry: DiaryEntry; count: number}>();
 
   for (const e of entries) {
-    if (e.meal !== 'Breakfast') {
+    // A quick add has no food in it to have again.
+    if (e.meal !== 'Breakfast' || e.kind === 'quick') {
       continue;
     }
     const seen = byName.get(e.name);
@@ -203,6 +204,11 @@ const MONTH = [
 /** 'Sat 19', as the past-day stepper names the day either side. */
 function shortLabel(d: Date): string {
   return `${WEEKDAY[d.getDay()].slice(0, 3)} ${d.getDate()}`;
+}
+
+/** 'Friday 25 December'. */
+export function fullDate(d: Date): string {
+  return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`;
 }
 
 export function parseIso(iso: string): Date {

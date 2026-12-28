@@ -29,7 +29,15 @@ export default function WeightTrend({
 }) {
   const t = useTheme();
   const summary = trend(readings, goalKg, weeksRemaining);
-  const weeks = weekByWeek(readings);
+  const {early} = summary;
+  const byDay = [...readings].sort((a, b) => a.dayIndex - b.dayIndex);
+  // In the first week there is no average worth the name, so these are the
+  // scales as they read.
+  const startKg = early ? byDay[0].kg : summary.startKg;
+  const nowKg = early ? byDay[byDay.length - 1].kg : summary.averageKg;
+  const weeks = early
+    ? [{label: 'This week', averageKg: summary.averageKg, changeKg: undefined}]
+    : weekByWeek(readings);
   const tone = summary.onTrack ? t.status.under : t.status.close;
 
   return (
@@ -45,43 +53,48 @@ export default function WeightTrend({
       />
       <ScrollView contentContainerStyle={styles.body}>
         <TrendChart
-          readings={readings}
-          paceFrom={summary.startKg}
-          paceTo={summary.startKg - summary.neededRateKgPerWeek * 4}
+          readings={byDay}
+          days={early ? PACE_WEEKS * 7 : undefined}
+          paceFrom={startKg}
+          paceTo={startKg - summary.neededRateKgPerWeek * PACE_WEEKS}
         />
 
         <View style={styles.legend}>
           <Legend colour={t.textMuted} kind="dots" label="Daily" />
-          <Legend colour={t.text} kind="solid" label="7-day average" />
+          {early ? null : <Legend colour={t.text} kind="solid" label="7-day average" />}
           <Legend colour={t.status.under} kind="dashed" label="On-pace line" />
         </View>
 
         <View style={[styles.stats, {borderBottomColor: t.line}]}>
-          <Stat label="START" value={`${summary.startKg.toFixed(1)} kg`} />
-          <Stat label="NOW" value={`${summary.averageKg.toFixed(1)} kg`} />
-          <Stat label="TO GO" value={`${summary.toGoKg.toFixed(1)} kg`} />
+          <Stat label="START" value={`${startKg.toFixed(1)} kg`} />
+          <Stat label="NOW" value={`${nowKg.toFixed(1)} kg`} />
+          <Stat label="TO GO" value={`${(nowKg - goalKg).toFixed(1)} kg`} />
         </View>
 
-        <View
-          style={[
-            styles.verdict,
-            {backgroundColor: summary.onTrack ? t.verdict.ok : t.verdict.fast},
-          ]}>
-          <View style={styles.verdictHead}>
-            <View style={[styles.badge, {backgroundColor: tone}]}>
-              <Check colour={t.bg} size={13} />
+        {early ? (
+          <TooEarly mornings={new Set(readings.map(r => r.dayIndex)).size} />
+        ) : (
+          <View
+            style={[
+              styles.verdict,
+              {backgroundColor: summary.onTrack ? t.verdict.ok : t.verdict.fast},
+            ]}>
+            <View style={styles.verdictHead}>
+              <View style={[styles.badge, {backgroundColor: tone}]}>
+                <Check colour={t.bg} size={13} />
+              </View>
+              <Text style={[type_.sectionTitle, {color: t.text}]}>
+                {summary.onTrack ? 'On track' : 'Behind the pace'}
+              </Text>
             </View>
-            <Text style={[type_.sectionTitle, {color: t.text}]}>
-              {summary.onTrack ? 'On track' : 'Behind the pace'}
+            <Text style={[styles.verdictLine, {color: t.text}]}>
+              {`Losing ${summary.rateKgPerWeek.toFixed(2)} kg a week against the ${summary.neededRateKgPerWeek.toFixed(2)} the goal needs.`}
+            </Text>
+            <Text style={[styles.verdictDetail, {color: t.textMuted}]}>
+              {`At this pace you reach ${goalKg.toFixed(1)} kg around ${goalDate}. Judged on the 7-day average, so a heavy Sunday will not change it.`}
             </Text>
           </View>
-          <Text style={[styles.verdictLine, {color: t.text}]}>
-            {`Losing ${summary.rateKgPerWeek.toFixed(2)} kg a week against the ${summary.neededRateKgPerWeek.toFixed(2)} the goal needs.`}
-          </Text>
-          <Text style={[styles.verdictDetail, {color: t.textMuted}]}>
-            {`At this pace you reach ${goalKg.toFixed(1)} kg around ${goalDate}. Judged on the 7-day average, so a heavy Sunday will not change it.`}
-          </Text>
-        </View>
+        )}
 
         {/*
           The chart shows the shape; this shows the arithmetic. Week averages,
@@ -122,6 +135,28 @@ export default function WeightTrend({
     </Screen>
   );
 }
+
+/** How far ahead the on-pace line is drawn. */
+const PACE_WEEKS = 4;
+
+/** Before there is a pace to report. No tick and no colour that means well or badly. */
+function TooEarly({mornings}: {mornings: number}) {
+  const t = useTheme();
+  return (
+    <View style={[styles.verdict, {backgroundColor: t.caveat.bg}]}>
+      <Text style={[type_.sectionTitle, {color: t.text}]}>Too early to call</Text>
+      <Text style={[styles.verdictLine, {color: t.text}]}>
+        {`${COUNT[mornings - 1]} ${mornings === 1 ? 'morning' : 'mornings'} in. Day to day this is water, not fat, so there is no pace to report yet.`}
+      </Text>
+      <Text style={[styles.verdictDetail, {color: t.caveat.text}]}>
+        The 7-day average starts on day seven, and the verdict the day after.
+      </Text>
+    </View>
+  );
+}
+
+/** Seven at most: one a day, and by the eighth day there is a verdict. */
+const COUNT = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
 
 function Stat({label, value}: {label: string; value: string}) {
   const t = useTheme();

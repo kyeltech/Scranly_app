@@ -1,4 +1,4 @@
-import {fromReading} from './food';
+import {fromForm, fromReading} from './food';
 import {isUsable, parseLabel} from '../readers/label';
 import type {LabelReading} from '../readers/label';
 
@@ -24,6 +24,35 @@ describe('a label, as the Create a food form', () => {
         fatG: '0.5',
       }),
     );
+  });
+
+  it('uses the per 100 g column when that is the one that was picked', () => {
+    // The sheet says 'Scranly saves the one you pick', and it saved the serving.
+    expect(fromReading(tuna, 'per100')).toEqual(
+      expect.objectContaining({servingG: '100', kcal: '109', proteinG: '24.9', saltG: '0.73'}),
+    );
+  });
+
+  it('uses the only column there is, whichever was picked', () => {
+    expect(fromReading({...tuna, perServing: {}}, 'perServing').kcal).toBe('109');
+    expect(fromReading({...tuna, per100: {}}, 'per100').kcal).toBe('55');
+  });
+
+  it('brings the rest of the panel with it, in the same column', () => {
+    expect(fromReading({...tuna, perServing: {...tuna.perServing, fibre: 1.5}})).toEqual(
+      expect.objectContaining({fibreG: '1.5', sugarsG: '0', satFatG: '0.2', saltG: '0.37'}),
+    );
+  });
+
+  it('keeps all of it on the food, and never a zero for what it did not say', () => {
+    const form = fromReading({
+      ...tuna,
+      perServing: {...tuna.perServing, fibre: 1.5, salt: undefined},
+    });
+    const made = fromForm({...form, name: 'Tuna'});
+
+    expect(made?.fibreG).toBe(1.5);
+    expect(made?.more).toEqual({satFatG: 0.2, sugarsG: 0});
   });
 
   it('falls back to per 100 g when the label states only that', () => {

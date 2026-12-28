@@ -1,12 +1,14 @@
 import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Sheet from '../../ui/Sheet';
+import Nutrients from '../../ui/Nutrients';
 import {Button, Note, Segmented} from '../../ui';
 import {Check, ChevronDown, ChevronRight, Info, Plus} from '../../ui/icons';
 import {withThousands} from '../../lib/format';
-import {servingMacros} from '../../readers/product';
+import {fromProduct} from '../../readers/product';
+import type {Product} from '../../readers/product';
 import {brand, type as type_, useTheme} from '../../theme';
-import type {LabelRow, PlateItem, Product, Serving} from '../../fixtures/scan';
+import type {LabelRow, PlateItem, Serving} from '../../fixtures/scan';
 
 import {scanSheets as styles} from '../../styles';
 /**
@@ -78,6 +80,8 @@ export function FoundSheet({
   serving,
   meal,
   onMeal,
+  forMeal = false,
+  fill = false,
   onServing,
   onAdd,
 }: {
@@ -85,22 +89,27 @@ export function FoundSheet({
   serving: Serving;
   meal: string;
   onMeal?: (next: string) => void;
+  /** Going into a saved meal, so there is no part of the day to choose. */
+  forMeal?: boolean;
+  /** Going back into the Create a food form, where nothing is logged yet. */
+  fill?: boolean;
   onServing?: () => void;
   onAdd?: () => void;
 }) {
   const t = useTheme();
-  const m = servingMacros(product, serving);
+  // As it will be logged, so the sheet and the diary cannot disagree.
+  const as = fromProduct(product, serving);
   const macros: [string, number][] = [
-    ['PROT', m.proteinG],
-    ['CARB', m.carbsG],
-    ['FAT', m.fatG],
+    ['PROT', as.proteinG],
+    ['CARB', as.carbsG],
+    ['FAT', as.fatG],
   ];
 
   return (
     <Sheet>
       <Text style={[type_.productTitle, {color: t.text}]}>{product.name}</Text>
       <Text style={[type_.caption, {color: t.textMuted}]}>
-        {`${product.brand} · ${product.barcode}`}
+        {[product.brand, product.barcode].filter(Boolean).join(' · ')}
       </Text>
 
       <View style={styles.figureRow}>
@@ -117,6 +126,7 @@ export function FoundSheet({
           ))}
         </View>
       </View>
+      <Nutrients fibreG={as.fibreG} more={as.more} />
 
       <Pressable
         onPress={onServing}
@@ -132,12 +142,23 @@ export function FoundSheet({
         </View>
       </Pressable>
 
-      <View style={styles.meals}>
-        <Segmented options={MEALS} value={meal} onChange={onMeal} />
-      </View>
+      {forMeal || fill ? null : (
+        <View style={styles.meals}>
+          <Segmented options={MEALS} value={meal} onChange={onMeal} />
+        </View>
+      )}
 
       <View style={styles.gapLg} />
-      <Button label={`Add to ${meal.toLowerCase()}`} onPress={onAdd} />
+      <Button
+        label={
+          fill
+            ? 'Fill in the form'
+            : forMeal
+            ? 'Add to this meal'
+            : `Add to ${meal.toLowerCase()}`
+        }
+        onPress={onAdd}
+      />
     </Sheet>
   );
 }

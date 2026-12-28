@@ -24,7 +24,6 @@
  * in one go.
  */
 export const WANTS = [
-  'Saved meals',
   'Export everything',
   'Count exercise',
   'Water',

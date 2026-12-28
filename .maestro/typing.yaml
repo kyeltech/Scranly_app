@@ -1,0 +1,37 @@
+# Setting up by typing, with the keyboard left open the whole way.
+#
+# onboarding.yaml walks the same screens and never opens a keyboard, so it could
+# not see one covering them. A tap on a button behind the keyboard lands on the
+# keys, and the next screen never comes.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Set up my targets"
+
+# The words above a box and the box share a name, so the second one is the box.
+- assertVisible: "About you"
+- tapOn:
+    text: "HEIGHT"
+    index: 1
+- eraseText: 10
+- inputText: "180"
+- tapOn:
+    text: "WEIGHT TODAY"
+    index: 1
+- eraseText: 10
+- inputText: "90"
+- tapOn: "Continue"
+
+# The weight that was typed, carried over.
+- assertVisible: "Where are you heading?"
+- assertVisible: "90.0"
+- tapOn:
+    text: "GOAL"
+    index: 1
+- eraseText: 10
+- inputText: "85"
+- tapOn: "Continue"
+- assertVisible: "How should the targets be worked out?"

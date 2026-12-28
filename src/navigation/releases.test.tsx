@@ -99,22 +99,34 @@ describe('the first launch after an update', () => {
 });
 
 describe('a first install', () => {
-  it('says nothing at all — onboarding is the welcome', async () => {
+  it('says nothing at all, because onboarding is the welcome, and notes where they came in', async () => {
     const seen = memorySeen();
+    await launch(<Root store={memoryStore()} seen={seen} {...build} now={fresh} />);
+
+    expect(screen.queryByText('WHAT’S NEW')).toBeNull();
+    // So the next release is the first they are told about.
+    expect(await seen.read()).toBe(current.id);
+  });
+});
+
+describe('an update from a build that said nothing', () => {
+  it('tells somebody who has been using the app what changed', async () => {
+    await launch(
+      <Root store={setUp()} seen={memorySeen()} {...build} now={fresh} initialRoute="Today" />,
+    );
+
+    expect(await screen.findByText('WHAT’S NEW')).toBeTruthy();
+  });
+});
+
+describe('when the last release read cannot be looked up', () => {
+  it('says nothing, rather than raising the same sheet on every launch', async () => {
+    const seen = {read: () => Promise.reject(new Error('no disk')), write: async () => {}};
     await launch(
       <Root store={setUp()} seen={seen} {...build} now={fresh} initialRoute="Today" />,
     );
 
     expect(screen.queryByText('WHAT’S NEW')).toBeNull();
-  });
-
-  it('notes where they came in, so the next release is the first they see', async () => {
-    const seen = memorySeen();
-    await launch(
-      <Root store={setUp()} seen={seen} {...build} now={fresh} initialRoute="Today" />,
-    );
-
-    expect(await seen.read()).toBe(current.id);
   });
 });
 
@@ -291,6 +303,29 @@ describe('from Settings', () => {
     await fireEvent.press(screen.getByLabelText('Tell me what you think'));
 
     expect(await screen.findByText(/be blunt/)).toBeTruthy();
+  });
+
+  it('names the build in feedback even when it had nothing new to say', async () => {
+    // Two messages arrived as 'unknown' on 28 December 2026: build 2 has no
+    // entry in the list, and the build was only ever read through that list.
+    const post = jest.fn().mockResolvedValue({ok: true, status: 200});
+    jest.spyOn(globalThis as never, 'fetch', 'get').mockReturnValue(post as never);
+    await launch(
+      <Root
+        store={setUp()}
+        seen={memorySeen(current.id)}
+        {...asking}
+        build="9999"
+        now={fresh}
+        initialRoute="Settings"
+      />,
+    );
+    await fireEvent.press(screen.getByLabelText('Tell me what you think'));
+    await fireEvent.press(await screen.findByText('Water'));
+    await fireEvent.press(screen.getByText('Send'));
+
+    await screen.findByText('Sent, thank you');
+    expect(JSON.parse(post.mock.calls[0][1].body).release).toBe(`${current.version} (9999)`);
   });
 
   it('says it does not know the build rather than showing a made-up number', async () => {

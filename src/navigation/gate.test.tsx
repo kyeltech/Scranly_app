@@ -148,7 +148,7 @@ describe('Change goal', () => {
     await fireEvent.press(screen.getByLabelText('Back'));
 
     // Back on the weight trend — its legend is there whatever the readings say.
-    expect(screen.getByText('7-day average')).toBeTruthy();
+    expect(screen.getByText('Too early to call')).toBeTruthy();
   });
 
   it('edits the goal and saves it, the thing that did not stick before', async () => {

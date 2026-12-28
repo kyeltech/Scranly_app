@@ -83,6 +83,8 @@ export default function Scan({
   /** True when the barcode will not be found — the unhappy path, on demand. */
   missing = false,
   meal = 'Lunch',
+  forMeal = false,
+  fill = false,
   /** How a barcode becomes a product. Injected so a test need not touch the network. */
   lookup = lookupBarcode,
   onClose,
@@ -96,13 +98,17 @@ export default function Scan({
   stage?: ScanStage;
   missing?: boolean;
   meal?: string;
+  /** Scanning into a saved meal, so the found sheet does not ask when. */
+  forMeal?: boolean;
+  /** Scanning to fill in Create a food, which does its own saving. */
+  fill?: boolean;
   lookup?: (barcode: string) => Promise<LookupResult>;
   onClose?: () => void;
   onAdd?: () => void;
   /** Log a scanned product at the chosen serving, to the chosen meal. */
   onLog?: (item: FoodItem, meal: MealName) => void;
   /** The reading comes with it: the label was read, so the form can be filled. */
-  onCreateFromLabel?: (reading?: LabelReading) => void;
+  onCreateFromLabel?: (reading?: LabelReading, column?: LabelColumn) => void;
   /**
    * Off to the scales, with the product that was found so the portion screen
    * can name and count it. No product on the plate path: nothing was scanned.
@@ -318,7 +324,7 @@ export default function Scan({
         hintDot={stage === 'looking' || stage === 'found'}
         mode={aiming ? mode : undefined}
         onMode={aiming ? changeMode : undefined}
-        footnote={aiming ? barcodeNotice ?? 'No barcode? Switch to Plate' : undefined}
+        footnote={aiming ? barcodeNotice ?? (fill ? 'No barcode? Switch to Label' : 'No barcode? Switch to Plate') : undefined}
         sheet={
           stage === 'looking' ? (
             <LookingUpSheet barcode={scanned?.value ?? BARCODE} onCancel={onClose} />
@@ -353,6 +359,8 @@ export default function Scan({
               serving={serving}
               meal={chosenMeal}
               onMeal={setChosenMeal}
+              forMeal={forMeal}
+              fill={fill}
               onServing={() => setStage('serving')}
               onAdd={() =>
                 onLog?.(fromProduct(shownProduct, serving), chosenMeal as MealName)
@@ -482,8 +490,8 @@ export default function Scan({
             unread={labelRead?.reading.unread}
             column={column}
             onColumn={setColumn}
-            onFix={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading)}
-            onSave={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading)}
+            onFix={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading, column)}
+            onSave={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading, column)}
           />
         ) : undefined
       }>

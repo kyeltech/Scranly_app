@@ -1,14 +1,14 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {StatusBar, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import BootSplash from 'react-native-bootsplash';
 import AnimatedSplash from './src/components/AnimatedSplash';
 import ErrorBoundary from './src/components/ErrorBoundary';
-import LoadingScreen from './src/components/LoadingScreen';
 import Root from './src/navigation/Root';
 import {
   mmkvDiary,
   mmkvFoods,
+  mmkvMeals,
   mmkvSeen,
   mmkvStore,
   mmkvWeight,
@@ -17,7 +17,12 @@ import {
 import {warnIfUnknown} from './src/version';
 import {useTheme} from './src/theme';
 
-type Phase = 'splash' | 'loading' | 'ready';
+/**
+ * The splash plays alone, then over the app while it fades, then it is gone.
+ * There is no loading phase: every store below answers at once, and the one
+ * that might not is `Root`'s to wait for.
+ */
+type Phase = 'splash' | 'revealing' | 'ready';
 
 /**
  * Setup, on disk. MMKV answers synchronously, so `Root` knows which screen to
@@ -39,6 +44,9 @@ const diaryStore = mmkvDiary();
 /** The foods made in Create a food, so they are there to log again tomorrow. */
 const foodStore = mmkvFoods();
 
+/** The saved meals. Links into the foods above, which is where the numbers are. */
+const mealStore = mmkvMeals();
+
 /** The weigh-ins, so the trend is a real one and the budget follows the scale. */
 const weightStore = mmkvWeight();
 
@@ -50,7 +58,6 @@ const seenStore = mmkvSeen();
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('splash');
-  const firstLoad = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     // A dev build with no AppVersion module cannot say what changed or when it
@@ -58,18 +65,10 @@ export default function App() {
     warnIfUnknown();
     // Hide the static boot splash as soon as React has something on screen.
     BootSplash.hide({fade: true}).catch(() => {});
-    return () => {
-      if (firstLoad.current) {
-        clearTimeout(firstLoad.current);
-      }
-    };
   }, []);
 
-  const handleSplashFinish = useCallback(() => {
-    setPhase('loading');
-    // Stands in for the first read of the diary and targets.
-    firstLoad.current = setTimeout(() => setPhase('ready'), 1600);
-  }, []);
+  const handleReveal = useCallback(() => setPhase('revealing'), []);
+  const handleSplashFinish = useCallback(() => setPhase('ready'), []);
 
   return (
     <SafeAreaProvider>
@@ -77,14 +76,11 @@ export default function App() {
           screen with a way back, not a blank one (ADR-0006). Inside the
           provider, because the fallback is a Screen and needs the insets. */}
       <ErrorBoundary>
-        {phase === 'splash' ? (
-          <AnimatedSplash onFinish={handleSplashFinish} />
-        ) : phase === 'loading' ? (
-          <LoadingScreen />
-        ) : (
-          <Shell />
-        )}
+        {phase === 'splash' ? null : <Shell />}
       </ErrorBoundary>
+      {phase === 'ready' ? null : (
+        <AnimatedSplash onReveal={handleReveal} onFinish={handleSplashFinish} />
+      )}
       {/* Outside the phase switch: a build that cannot remember setup should
           say so from the first frame, not once the splash has finished. */}
       <StoreTrouble />
@@ -104,6 +100,7 @@ function Shell() {
         store={setupStore}
         diary={diaryStore}
         foods={foodStore}
+        meals={mealStore}
         weight={weightStore}
         seen={seenStore}
       />

@@ -38,6 +38,13 @@ original reasoning stays readable, because why it was right then is part of why 
 - **The end-to-end suite runs before a push.** `.githooks/pre-push` refuses a branch whose
   Maestro run is missing or belongs to an older commit. `yarn e2e` runs the flows against the
   attached device and writes the receipt it reads. Same `core.hooksPath` switch as above.
+- **The unit tests for a change run before it is committed.** `.githooks/prepare-commit-msg` runs
+  every test that reaches a changed file, and refuses the commit if one fails or if no test reaches
+  it. A change to config, a flow, a hook or a script runs the whole suite. Same `core.hooksPath`
+  switch. Being reached by a test is not the same as being checked by one: new behaviour still needs
+  its own.
+- **Never `--no-verify`.** On a commit it does nothing: the tests sit in the one hook it cannot
+  skip. On a push git does skip the check, so do not use it.
 - **Light and dark, happy and unhappy.** Both themes, and the path where the read fails or the form
   is empty, not only the one where it works.
 - Follow the design unless Kyel has said otherwise. The approved boards are the fixtures in
@@ -97,6 +104,22 @@ original reasoning stays readable, because why it was right then is part of why 
   only, so on Android the scanner shows its drawn stand-in
   (`docs/adr/0013-barcodes-on-android.md`, open).
 
+## A flow must not step round a bug
+
+Twelve flows passed while the Android keyboard covered half of Quick add, because each of them
+closed it before the next tap. `__tests__/flows.test.ts` now refuses the first two of these:
+
+- **Leave the keyboard open.** `hideKeyboard` only where closing it is what is being tested, with a
+  `# Closed on purpose` line above it saying why.
+- **No step that is skipped when something is missing** (`when: visible`, `optional`). If it should
+  be there, its absence is the failure.
+- **Tap it, do not only assert it.** Maestro calls a button visible when the keyboard is over it. A
+  tap is what finds out, because it lands on the keys.
+- **Never write an assertion to match a known bug.** Fix it, or say it is open.
+
+Typing screens go through `src/ui/KeyboardRoom.tsx`: `<Screen lifts>`, or a sheet, and `FormScroll`.
+Android does not resize the window for a keyboard any more, whatever the manifest says.
+
 ## Where things run
 
 `jest`, `tsc` and `eslint` run anywhere. The iOS app needs real hardware (see above), so it is
@@ -107,6 +130,9 @@ The Maestro suite needs an Android emulator, which is why `.github/workflows/e2e
 hosted ubuntu runner: emulators need KVM, which GitHub's Linux runners have and their macOS
 runners do not. Locally `yarn e2e` does the whole thing on the `Pixel_9_Pro` AVD — boots it
 if it is not running, builds, installs and runs the flows.
+
+In CI, `scripts/ready.sh` runs before the flows: it closes any part of Android that froze during
+the boot and opens the app once. It never closes a box about Scranly; that fails the run.
 
 Both build a **release** APK. A debug APK loads its JavaScript from Metro, so a flow run against
 one tests whatever Metro is serving rather than what is checked out. Release carries its own
@@ -124,6 +150,6 @@ npm run lint          # eslint
 npx tsc --noEmit      # typecheck
 npm run ios:install   # cd ios && pod install — after any native dependency
 npm run ios           # needs Xcode; a device, not a simulator
-maestro test .maestro # end-to-end, against a running Android emulator
+yarn flow .maestro/quick.yaml  # one flow, against a running Android emulator
 yarn e2e              # the same suite, recording a pass for this commit (the pre-push gate)
 ```

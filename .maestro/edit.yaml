@@ -1,0 +1,71 @@
+# Fix something already logged, delete it, and change your mind.
+#
+# Until this existed a mistake stayed in the diary: Edit opened Add food.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
+
+- assertVisible: "Log food"
+- tapOn: "Add to Breakfast"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- tapOn: "Add Porridge oats"
+- tapOn: "Add 1 item"
+- assertVisible: "kcal left"
+
+# The row opens the food, as it was logged.
+- scrollUntilVisible:
+    element:
+      text: "Porridge oats"
+    centerElement: true
+- tapOn: "Porridge oats"
+- assertVisible: "No changes yet"
+- tapOn: "60 g"
+- assertVisible: "Was 152 kcal"
+- tapOn: "Save changes"
+
+# The budget moved, not only the row.
+- assertNotVisible: "Save changes"
+- scrollUntilVisible:
+    element:
+      # What was eaten, not what is left: the budget moves with the date.
+      text: "228 of .*"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "60 g"
+    centerElement: true
+
+# Typed this time, and saved with the keyboard still open.
+- tapOn: "Porridge oats"
+- tapOn: "Edit amount"
+- eraseText: 10
+- inputText: "80"
+- tapOn: "Save changes"
+- assertNotVisible: "Save changes"
+- scrollUntilVisible:
+    element:
+      text: "304 of .*"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "80 g"
+    centerElement: true
+
+- tapOn: "Porridge oats"
+- tapOn: "Delete from today"
+- assertVisible: "Porridge oats deleted"
+- tapOn: "Undo"
+- assertNotVisible: "Porridge oats deleted"
+- scrollUntilVisible:
+    element:
+      text: "80 g"
+    centerElement: true

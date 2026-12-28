@@ -51,6 +51,27 @@ describe('trend', () => {
   });
 });
 
+describe('the first week', () => {
+  const upTo = (day: number) => fourWeeks.filter(r => r.dayIndex <= day);
+
+  it('has no verdict on the first morning, or on any of the first seven', () => {
+    // Nothing to compare used to be counted as nothing lost, so everybody was
+    // behind from the minute they finished setting up.
+    expect(trend(upTo(0), 75, 13).early).toBe(true);
+    expect(trend(upTo(6), 75, 13).early).toBe(true);
+  });
+
+  it('has one from the eighth, when there are two averages to compare', () => {
+    expect(trend(upTo(7), 75, 13).early).toBe(false);
+    expect(trend(fourWeeks, 75, 13).early).toBe(false);
+  });
+
+  it('goes by the days between weigh-ins, not by how many there were', () => {
+    const twoAMonthApart = [fourWeeks[0], fourWeeks[27]];
+    expect(trend(twoAMonthApart, 75, 13).early).toBe(false);
+  });
+});
+
 describe('week by week', () => {
   it('compares week averages, not two single mornings', () => {
     const weeks = weekByWeek(fourWeeks);

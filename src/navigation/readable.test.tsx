@@ -129,6 +129,7 @@ describe('numbers, as they are read', () => {
 
     await fireEvent.press(screen.getByText('Log food'));
     expectReadable();
+    await fireEvent.changeText(screen.getByLabelText('Search foods and brands'), 'oats');
     await fireEvent.press(screen.getByText('Porridge oats'));
     expectReadable();
   });
@@ -147,7 +148,9 @@ describe('numbers, as they are read', () => {
       />,
     );
 
-    expect(screen.getByText('7-day average')).toBeTruthy();
+    expect(screen.getByText('On-pace line')).toBeTruthy();
+    // A verdict from the eighth morning, and only the wait for one before it.
+    expect(screen.queryByText('Too early to call') === null).toBe(count > 7);
     expectReadable();
   });
 });

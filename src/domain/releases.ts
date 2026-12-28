@@ -36,6 +36,17 @@ export type Release = {
  */
 export const RELEASES: Release[] = [
   {
+    id: '1.0 (3)',
+    version: '1.0',
+    build: '3',
+    on: '2026-12-28',
+    lines: [
+      'Quick add just the numbers, copy yesterday, or save a meal and log it in one tap.',
+      'Change, move or delete anything you have logged, and see fibre, sugars, saturated fat and salt.',
+      'Put right: buttons hidden by the keyboard, sample foods listed as yours, and a scan for a new food being counted twice.',
+    ],
+  },
+  {
     id: '1.0 (1)',
     version: '1.0',
     build: '1',
@@ -84,13 +95,15 @@ export function launch(
   version: string | undefined,
   build: string | undefined,
   lastSeen: string | undefined,
+  /** Set up before this launch, so whatever was seen, this is not a first install. */
+  alreadySetUp = false,
 ): {sheet: Release[]; remember: string | undefined} {
   const current = releaseFor(releases, version, build);
   if (current === undefined) {
     return {sheet: [], remember: undefined};
   }
   // First launch ever. Onboarding is the welcome; this one is noted and skipped.
-  if (lastSeen === undefined) {
+  if (lastSeen === undefined && !alreadySetUp) {
     return {sheet: [], remember: current.id};
   }
   if (lastSeen === current.id) {

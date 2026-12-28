@@ -1,10 +1,17 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import {Button, Screen, useActionBarInset} from '../ui';
-import {Barcode, Check, ChevronLeft, Close, Plus, SearchGlass} from '../ui/icons';
+import {leaving} from '../ui/KeyboardRoom';
+import {Barcode, Check, ChevronLeft, Close, Pencil, Plus, SearchGlass} from '../ui/icons';
 import {withThousands} from '../lib/format';
 import {brand, type as type_, useTheme} from '../theme';
-import {FILTER_COPY, foodsFor, recentFoods, searchFoods} from '../fixtures/foods';
+import {searchFoods} from '../fixtures/foods';
+import MealList from './MealList';
+import {foodCount} from '../domain/copy';
+import {follow} from '../domain/meals';
+import type {MealFoods} from '../domain/meals';
+import {frequentFrom, matchingLogged, recentFrom} from '../domain/history';
+import type {DiaryEntry} from '../domain/diary';
 import {fromProduct, searchProducts, servingsFor} from '../readers/product';
 import type {SearchResult} from '../readers/product';
 import {noteFor} from '../domain/failure';
@@ -24,23 +31,41 @@ function matching(foods: FoodItem[], query: string): FoodItem[] {
   const needle = query.trim().toLowerCase();
   return needle ? foods.filter(f => f.name.toLowerCase().includes(needle)) : [];
 }
+
+/** The first of each. A food made here and eaten since is one food, not two. */
+function once(foods: FoodItem[]): FoodItem[] {
+  const seen = new Set<string>();
+  return foods.filter(f => !seen.has(f.id) && seen.add(f.id));
+}
+
+/** What an empty list says. */
+const EMPTY: Record<string, string> = {
+  Recent: 'Nothing yet this week. Search for a food and it lands here.',
+  Frequent: 'Nothing yet. What you log most will be here.',
+  'My foods': 'Nothing yet. Create a food and it lands here.',
+};
+
 const FILTERS = ['Recent', 'Frequent', 'My foods', 'Meals'];
 
-/**
- * Chips that are drawn but not built. The chip keeps its place — a row of
- * three where there were four would be a different design, not an honest one —
- * and tapping it says what the thing is instead of switching the list to an
- * empty one, which read as a bug.
- */
-const UNBUILT = ['Meals'];
+/** One empty diary, so a screen given none does not work it out on every render. */
+const NONE: DiaryEntry[] = [];
+const NO_FOODS: FoodItem[] = [];
 
 export default function AddFood({
   meal = 'Lunch',
   created = [],
+  entries = NONE,
+  today,
+  kept = NO_FOODS,
+  meals = [],
+  forMeal = false,
   onBack,
-  onSoon,
+  onLogMeal,
+  onOpenMeal,
+  onMakeMeal,
   onScan,
   onCreate,
+  onQuick,
   onAdd,
   onOpenDetail,
   search = searchProducts,
@@ -52,11 +77,24 @@ export default function AddFood({
    * else — you created it because nothing in the list was it.
    */
   created?: FoodItem[];
+  /** The whole diary. Recent and Frequent are read off it. */
+  entries?: DiaryEntry[];
+  /** Which day it is, for what counts as this week. */
+  today?: Date;
   onBack?: () => void;
-  /** A chip that is designed and not built, by name. */
-  onSoon?: (filter: string) => void;
+  /** Foods kept on the phone. One listed here shows its numbers as they are now. */
+  kept?: FoodItem[];
+  meals?: MealFoods[];
+  /** Picking for a saved meal rather than for the day, so nothing is logged. */
+  forMeal?: boolean;
+  /** Rejects when it could not be saved. Told whether foods are picked as well. */
+  onLogMeal?: (meal: MealFoods, picked: boolean) => Promise<void>;
+  onOpenMeal?: (id: string) => void;
+  onMakeMeal?: () => void;
   onScan?: () => void;
   onCreate?: () => void;
+  /** Numbers with no food. Told whether foods are picked, so they are not lost. */
+  onQuick?: (picked: boolean) => void;
   onAdd?: (items: FoodItem[]) => void;
   /** Tap a row to see the food in full before logging; the + still logs direct. */
   onOpenDetail?: (food: FoodItem) => void;
@@ -67,7 +105,8 @@ export default function AddFood({
   const barInset = useActionBarInset();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(FILTERS[0]);
-  const [picked, setPicked] = useState<string[]>([]);
+  /** The foods, not their ids: one picked from a search outlives that search. */
+  const [picked, setPicked] = useState<FoodItem[]>([]);
   /** Open Food Facts results for the current query, and why there are none. */
   const [remote, setRemote] = useState<FoodItem[]>([]);
   /**
@@ -119,32 +158,41 @@ export default function AddFood({
   /** Foods made here, newest first — you created one because nothing else was it. */
   const mine = useMemo(() => [...created].reverse(), [created]);
 
-  const rows = useMemo(
-    () =>
-      searching
-        ? [...matching(mine, query), ...searchFoods(query), ...remote]
-        : filter === 'Meals'
-        ? foodsFor(filter)
-        : [...mine, ...foodsFor(filter)],
-    [query, searching, filter, mine, remote],
-  );
-  const copy = FILTER_COPY[filter] ?? FILTER_COPY.Recent;
-  const chosen = useMemo(
-    () =>
-      [...mine, ...recentFoods, ...searchFoods(query), ...remote].filter(f =>
-        picked.includes(f.id),
-      ),
-    [picked, query, mine, remote],
-  );
-  const total = chosen.reduce((sum, f) => sum + f.kcal, 0);
+  const lists = useMemo(() => {
+    const now = (foods: FoodItem[]) => foods.map(f => follow(f, kept));
+    return {
+      Recent: {head: 'EATEN THIS WEEK', foods: now(recentFrom(entries, today ?? new Date()))},
+      Frequent: {head: 'MOST LOGGED', foods: now(frequentFrom(entries))},
+      'My foods': {head: 'FOODS YOU MADE', foods: mine},
+    } as Record<string, {head: string; foods: FoodItem[]}>;
+  }, [entries, today, mine, kept]);
+  const list = lists[filter] ?? {head: '', foods: []};
+  const showMeals = filter === 'Meals' && !searching;
 
-  const toggle = (id: string) =>
+  const found = useMemo(
+    () =>
+      once([
+        ...matching(mine, query),
+        ...matchingLogged(entries, query),
+        ...searchFoods(query),
+        ...remote,
+      ]).map(f => follow(f, kept)),
+    [mine, entries, query, remote, kept],
+  );
+  const rows = searching ? found : list.foods;
+
+  const total = picked.reduce((sum, f) => sum + f.kcal, 0);
+
+  const has = (food: FoodItem) => picked.some(f => f.id === food.id);
+  const toggle = (food: FoodItem) =>
     setPicked(current =>
-      current.includes(id) ? current.filter(x => x !== id) : [...current, id],
+      current.some(f => f.id === food.id)
+        ? current.filter(f => f.id !== food.id)
+        : [...current, food],
     );
 
   return (
-    <Screen insetBottom={false}>
+    <Screen lifts insetBottom={false}>
       <View style={styles.head}>
         {searching ? null : (
           <Pressable
@@ -156,7 +204,7 @@ export default function AddFood({
           </Pressable>
         )}
         <Text style={[type_.sectionTitle, styles.title, {color: t.text}]}>
-          {`Add to ${meal}`}
+          {forMeal ? 'Add foods to this meal' : `Add to ${meal}`}
         </Text>
       </View>
 
@@ -186,7 +234,7 @@ export default function AddFood({
             </Pressable>
           ) : (
             <Pressable
-              onPress={onScan}
+              onPress={leaving(onScan)}
               accessibilityRole="button"
               accessibilityLabel="Scan a barcode"
               style={styles.scan}>
@@ -203,14 +251,12 @@ export default function AddFood({
 
       {searching ? null : (
         <View style={styles.filters}>
-          {FILTERS.map(name => {
+          {FILTERS.filter(name => !(forMeal && name === 'Meals')).map(name => {
             const on = name === filter;
             return (
               <Pressable
                 key={name}
-                onPress={() =>
-                  UNBUILT.includes(name) ? onSoon?.(name) : setFilter(name)
-                }
+                onPress={() => setFilter(name)}
                 accessibilityRole="button"
                 accessibilityState={{selected: on}}
                 style={[
@@ -230,23 +276,45 @@ export default function AddFood({
         </View>
       )}
 
+      {searching || showMeals || forMeal ? null : (
+        <View style={styles.ways}>
+          <Pressable
+            onPress={() => onQuick?.(picked.length > 0)}
+            accessibilityRole="button"
+            style={[styles.way, {backgroundColor: t.fill}]}>
+            <Plus colour={t.text} size={16} />
+            <Text style={[styles.wayLabel, {color: t.text}]}>Quick add</Text>
+          </Pressable>
+          <Pressable
+            onPress={onCreate}
+            accessibilityRole="button"
+            style={[styles.way, {backgroundColor: t.fill}]}>
+            <Pencil colour={t.text} size={16} />
+            <Text style={[styles.wayLabel, {color: t.text}]}>Create a food</Text>
+          </Pressable>
+        </View>
+      )}
+
       <ScrollView
         contentContainerStyle={[styles.list, {paddingBottom: 106 + barInset}]}
         keyboardShouldPersistTaps="handled">
+        {showMeals ? (
+          <MealList
+            meals={meals}
+            onOpen={onOpenMeal}
+            onLog={onLogMeal && (one => onLogMeal(one, picked.length > 0))}
+            onMake={onMakeMeal}
+          />
+        ) : (
         <View style={styles.listHead}>
           <Text style={[type_.label, {color: t.textMuted}]}>
-            {searching ? `${rows.length} RESULTS` : copy.head}
+            {searching ? `${rows.length} RESULTS` : list.head}
           </Text>
           {searching ? (
             <Text style={[type_.caption, {color: t.textMuted}]}>Yours first</Text>
-          ) : (
-            <Pressable onPress={onCreate} accessibilityRole="button">
-              <Text style={[type_.bodyStrong, {color: t.text}]}>
-                Create a food
-              </Text>
-            </Pressable>
-          )}
+          ) : null}
         </View>
+        )}
 
         {searching && remoteFailure ? (
           <Text style={[styles.none, {color: t.textMuted}]}>
@@ -254,16 +322,16 @@ export default function AddFood({
           </Text>
         ) : null}
 
-        {rows.length === 0 ? (
+        {rows.length === 0 && !showMeals ? (
           <Text style={[styles.none, {color: t.textMuted}]}>
             {searching
               ? `Nothing matches “${query.trim()}”. Create it once and it is yours from now on.`
-              : copy.empty ?? 'Nothing here yet.'}
+              : EMPTY[filter] ?? 'Nothing here yet.'}
           </Text>
         ) : null}
 
         {rows.map(food => {
-          const on = picked.includes(food.id);
+          const on = has(food);
           return (
             <View
               key={food.id}
@@ -271,7 +339,7 @@ export default function AddFood({
               {/* The row opens the food; only the + logs it. Tapping the name to
                   log by accident was the old behaviour this splits apart. */}
               <Pressable
-                onPress={() => onOpenDetail?.(food)}
+                onPress={() => (forMeal ? toggle(food) : leaving(onOpenDetail)(food))}
                 accessibilityRole="button"
                 accessibilityLabel={food.name}
                 style={styles.rowMain}>
@@ -287,7 +355,7 @@ export default function AddFood({
                 <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
               </Pressable>
               <Pressable
-                onPress={() => toggle(food.id)}
+                onPress={() => toggle(food)}
                 accessibilityRole="button"
                 accessibilityState={{selected: on}}
                 accessibilityLabel={on ? `Remove ${food.name}` : `Add ${food.name}`}
@@ -309,9 +377,13 @@ export default function AddFood({
       {picked.length > 0 ? (
         <View style={[styles.actions, {paddingBottom: barInset}]}>
           <Button
-            label={`Add ${picked.length} ${picked.length === 1 ? 'item' : 'items'}`}
+            label={
+              forMeal
+                ? `Add ${foodCount(picked.length)}`
+                : `Add ${picked.length} ${picked.length === 1 ? 'item' : 'items'}`
+            }
             sub={`${withThousands(total)} kcal`}
-            onPress={() => onAdd?.(chosen)}
+            onPress={() => onAdd?.(picked)}
           />
         </View>
       ) : null}

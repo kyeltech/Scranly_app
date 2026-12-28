@@ -339,7 +339,7 @@ describe('the week note', () => {
     const day = dayState([...history, over('2026-09-16')], targets, '2026-09-16', TODAY);
 
     // 600 under across three days, 142 over today: 458 under on the week.
-    expect(day.weekNote).toEqual({kcal: 458, under: true});
+    expect(day.weekNote).toEqual({kcal: 458, under: true, days: 4});
   });
 
   it('says so when the week is over too, rather than only when it flatters', () => {
@@ -347,7 +347,7 @@ describe('the week note', () => {
 
     const day = dayState([...history, over('2026-09-16')], targets, '2026-09-16', TODAY);
 
-    expect(day.weekNote).toEqual({kcal: 426, under: false});
+    expect(day.weekNote).toEqual({kcal: 426, under: false, days: 3});
   });
 
   it('counts only the days that were logged, not the days that were not', () => {
@@ -360,7 +360,7 @@ describe('the week note', () => {
       TODAY,
     );
 
-    expect(day.weekNote).toEqual({kcal: 142, under: false});
+    expect(day.weekNote).toEqual({kcal: 142, under: false, days: 2});
   });
 
   it('looks back seven days and no further', () => {
@@ -372,7 +372,7 @@ describe('the week note', () => {
     );
 
     // The 8th is outside the window, so only today counts.
-    expect(day.weekNote).toEqual({kcal: 142, under: false});
+    expect(day.weekNote).toEqual({kcal: 142, under: false, days: 1});
   });
 });
 

@@ -102,14 +102,11 @@ describe('before you have added any', () => {
     expect(onCreate).toHaveBeenCalled();
   });
 
-  /**
-   * Editing one needs `replace` and `remove` on the food store, which do not
-   * exist. Until they do, a row opens nothing — and so it carries no chevron,
-   * because a chevron is a promise that something is behind it.
-   */
-  it('does not pretend a row can be opened yet', async () => {
-    await render(<MyFoods foods={[tuna]} />);
+  it('opens a food from its row, to correct it or take it out', async () => {
+    const onFood = jest.fn();
+    await render(<MyFoods foods={[tuna]} onFood={onFood} />);
+    await fireEvent.press(screen.getByLabelText('Edit Skipjack tuna'));
 
-    expect(screen.queryByLabelText(/Edit Skipjack tuna/)).toBeNull();
+    expect(onFood).toHaveBeenCalledWith('mine-1');
   });
 });

@@ -132,6 +132,57 @@ function saltFromSodium(values: number[], line: string): number[] {
 }
 
 /**
+ * Salt, in grams, when some of the row is in milligrams.
+ *
+ * Read figure by figure, because a row can mix them: 'Salt 1.8g (sodium 720mg)'.
+ */
+function saltFrom(line: string): number[] {
+  return [...line.matchAll(/(\d+(?:[.,]\d+)?)\s*(mg\b)?/gi)].map(m =>
+    m[2] ? toNumber(m[1]) / 1000 : toNumber(m[1]),
+  );
+}
+
+/**
+ * The most a nutrient can come to in 100 g of anything.
+ *
+ * Found on a real pack: salt printed as 0.89 g came back as 160 g, a number
+ * from somewhere else on the pack that OCR had put on the salt row. Pure fat is
+ * 900 kcal, so nothing carries more, and the slack is for rounding.
+ */
+function canBe(nutrient: Nutrient, value: number): boolean {
+  return value <= (nutrient === 'energyKcal' ? 910 : 100);
+}
+
+/**
+ * Drops serving figures the rest of the label contradicts.
+ *
+ * The two columns are the same food, so every row grows or shrinks by the same
+ * amount, and energy says by how much. Generous on purpose: small figures are
+ * rounded hard, and this is here to catch 160 g beside 0.89 g, not to audit.
+ */
+function dropWildServings(
+  per100: Partial<Record<Nutrient, number>>,
+  perServing: Partial<Record<Nutrient, number>>,
+): Nutrient[] {
+  if (!per100.energyKcal || !perServing.energyKcal) {
+    return [];
+  }
+  const share = perServing.energyKcal / per100.energyKcal;
+  const wild = NUTRIENTS.map(([nutrient]) => nutrient).filter(nutrient => {
+    const whole = per100[nutrient];
+    const served = perServing[nutrient];
+    return (
+      nutrient !== 'energyKcal' &&
+      whole !== undefined &&
+      served !== undefined &&
+      served > whole * share * 3 + 1
+    );
+  });
+  wild.forEach(nutrient => delete perServing[nutrient]);
+  return wild;
+}
+
+/**
  * The serving the second column is for. Labels say it several ways:
  *   'per 30g'  ·  'per serving (30 g)'  ·  'Each slice (30g) contains'
  */
@@ -247,6 +298,9 @@ export function parseLabel(lines: string[]): LabelReading {
   const per100: Partial<Record<Nutrient, number>> = {};
   const perServing: Partial<Record<Nutrient, number>> = {};
   const unread: string[] = [];
+  /** The line each nutrient was found on, and the ones not to be believed. */
+  const from: Partial<Record<Nutrient, string>> = {};
+  const doubted: [Nutrient, string][] = [];
 
   for (const raw of lines) {
     const line = raw.trim();
@@ -259,8 +313,19 @@ export function parseLabel(lines: string[]): LabelReading {
     // values per 100g: …' — and would otherwise be skipped as one.
     const run = runOfNutrients(line);
     for (const row of run ?? [line]) {
-      place(row, per100, perServing, unread);
+      place(row, {per100, perServing, unread, from, doubted});
     }
+  }
+
+  // Said on the sheet rather than dropped in silence, unless a better row for
+  // the same nutrient turned up further down.
+  for (const [nutrient, line] of doubted) {
+    if (per100[nutrient] === undefined) {
+      unread.push(line);
+    }
+  }
+  for (const nutrient of dropWildServings(per100, perServing)) {
+    unread.push(from[nutrient] as string);
   }
 
   return {servingG: servingFrom(lines), per100, perServing, unread};
@@ -269,9 +334,19 @@ export function parseLabel(lines: string[]): LabelReading {
 /** One line, or one row cut out of a line, put where it belongs. */
 function place(
   line: string,
-  per100: Partial<Record<Nutrient, number>>,
-  perServing: Partial<Record<Nutrient, number>>,
-  unread: string[],
+  {
+    per100,
+    perServing,
+    unread,
+    from,
+    doubted,
+  }: {
+    per100: Partial<Record<Nutrient, number>>;
+    perServing: Partial<Record<Nutrient, number>>;
+    unread: string[];
+    from: Partial<Record<Nutrient, string>>;
+    doubted: [Nutrient, string][];
+  },
 ): void {
   const nutrient = nutrientOf(line);
   if (!nutrient || nutrient === 'prose' || isHeader(line)) {
@@ -289,10 +364,21 @@ function place(
       : [...line.matchAll(NUMBER)].map(m => toNumber(m[1]));
 
   const values =
-    nutrient === 'salt' && statesSodium(line) ? saltFromSodium(read, line) : read;
+    nutrient !== 'salt'
+      ? read
+      : statesSodium(line)
+      ? saltFromSodium(read, line)
+      : saltFrom(line);
 
   if (!values.length) {
     unread.push(line);
+    return;
+  }
+
+  // Blank beats wrong. The figures after it are not trusted either: once one
+  // stray number is on the row, there is no telling which column the rest are.
+  if (!canBe(nutrient, values[0])) {
+    doubted.push([nutrient, line]);
     return;
   }
 
@@ -300,6 +386,7 @@ function place(
   // 'Fat' before 'of which saturates' means the fat row is the fat row.
   if (per100[nutrient] === undefined) {
     per100[nutrient] = values[0];
+    from[nutrient] = line;
     if (values.length > 1) {
       perServing[nutrient] = values[1];
     }

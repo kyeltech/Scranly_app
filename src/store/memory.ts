@@ -1,8 +1,12 @@
 import {isSetup} from './setup';
 import type {Setup, SetupStore} from './setup';
+import {inserted, replaced} from './diary';
 import type {DiaryStore} from './diary';
 import type {DiaryEntry} from '../domain/diary';
+import {corrected} from './foods';
 import type {FoodStore} from './foods';
+import type {MealStore} from './meals';
+import type {SavedMeal} from '../domain/meals';
 import type {FoodItem} from '../domain/food';
 import type {SeenStore} from './seen';
 import type {WeightStore} from './weight';
@@ -61,6 +65,18 @@ export function memoryDiary(initial: DiaryEntry[] = []): DiaryStore {
     remove: async id => {
       held = held.filter(e => e.id !== id);
     },
+    update: async entry => {
+      held = replaced(held, copyEntry(entry));
+    },
+    insert: async (entry, at) => {
+      held = inserted(held, copyEntry(entry), at);
+    },
+    addAll: async entries => {
+      held = [...held, ...entries.map(copyEntry)];
+    },
+    removeAll: async ids => {
+      held = held.filter(e => !ids.includes(e.id));
+    },
   };
 }
 
@@ -83,6 +99,30 @@ export function memoryFoods(initial: FoodItem[] = []): FoodStore {
     peek: () => held.map(f => ({...f})),
     add: async item => {
       held = [...held, {...item}];
+    },
+    addAll: async items => {
+      held = [...held, ...items.map(f => ({...f}))];
+    },
+    update: async item => {
+      held = corrected(held, {...item});
+    },
+    remove: async id => {
+      held = held.filter(f => f.id !== id);
+    },
+  };
+}
+
+/** The saved meals, held in memory. Same standing as the others. */
+export function memoryMeals(initial: SavedMeal[] = []): MealStore {
+  const copied = (meals: SavedMeal[]) =>
+    meals.map(m => ({...m, items: m.items.map(i => ({...i}))}));
+  let held = copied(initial);
+
+  return {
+    read: async () => copied(held),
+    peek: () => copied(held),
+    write: async meals => {
+      held = copied(meals);
     },
   };
 }

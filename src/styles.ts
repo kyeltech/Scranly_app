@@ -108,6 +108,17 @@ export const addFood = StyleSheet.create({
   filter: {paddingHorizontal: 15, paddingVertical: 8, borderRadius: radius.pill},
   filterLabel: {...type_.caption, fontWeight: '600'},
   list: {paddingHorizontal: spacing.lg, paddingTop: 18},
+  ways: {flexDirection: 'row', gap: 8, paddingHorizontal: spacing.lg, marginTop: 16},
+  way: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  wayLabel: {...type_.bodyStrong, fontSize: 14},
   listHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -154,7 +165,11 @@ export const animatedSplash = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 20,
+    // The big icons run off the edges.
+    overflow: 'hidden',
   },
+  icons: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0},
+  icon: {position: 'absolute', left: '50%', top: '50%'},
   mark: {width: 116, height: 116},
   brand: {...type_.brand},
   tag: {...type_.tag},
@@ -225,8 +240,16 @@ export const createFood = StyleSheet.create({
   calories: {flex: 0, width: 132},
   legend: {marginTop: 20},
   macros: {flexDirection: 'row', gap: 10, marginTop: 2},
+  rest: {flexDirection: 'row', gap: 10, marginTop: 12},
   note: {...type_.caption, fontSize: 12.5, lineHeight: 18, marginTop: 16},
   actions: {paddingHorizontal: spacing.lg, paddingBottom: 12, paddingTop: spacing.sm},
+});
+
+/* ---- src/ui/Nutrients.tsx ---- */
+export const nutrients = StyleSheet.create({
+  row: {flexDirection: 'row', gap: 6, marginTop: 10},
+  one: {flex: 1, alignItems: 'center', borderRadius: 12, paddingVertical: 7},
+  label: {...type_.label, fontSize: 10, letterSpacing: 0.8},
 });
 
 /* ---- src/screens/DayPicker.tsx ---- */
@@ -350,8 +373,11 @@ export const kit = StyleSheet.create({
   field: {flex: 1},
   fieldBox: {flexDirection: 'row', alignItems: 'center', marginTop: 6},
   fieldRing: {borderWidth: 2, borderColor: brand.lime},
+  /** Always there and usually clear, so nothing moves when it is coloured in. */
+  fieldEdge: {borderWidth: 1.5},
   fieldValueRequired: {fontWeight: '700'},
-  fieldValue: {...type_.body, flex: 1},
+  fieldHint: {fontWeight: '400'},
+  fieldValue: {...type_.body, flex: 1, minWidth: 0},
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -439,6 +465,279 @@ export const portionEdit = StyleSheet.create({
   liveRow: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 18},
   live: {...type_.figureLg, fontSize: 26},
   spacer: {height: spacing.lg},
+});
+
+/* ---- src/screens/EntryEdit.tsx ---- */
+export const entryEdit = StyleSheet.create({
+  caveat: {marginTop: 16},
+  label: {marginTop: 18, marginBottom: 8},
+  actions: {gap: 8, marginTop: 16},
+});
+
+/* ---- src/ui/SheetPage.tsx ---- */
+export const sheetPage = StyleSheet.create({
+  /** Dark in both themes: a shadow over the screen, not a surface of its own. */
+  scrim: {flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,10,7,0.55)'},
+  head: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
+  words: {flex: 1, gap: 3},
+  title: type_.sheetTitle,
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  /** As tall as what is in it, and no taller than what is left. */
+  body: {flexGrow: 0, flexShrink: 1},
+  problem: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
+  problemText: {...type_.caption, fontSize: 13, lineHeight: 19},
+  delete: {
+    height: 50,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+});
+
+/* ---- src/ui/Tick.tsx ---- */
+export const tick = StyleSheet.create({
+  box: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+/* ---- src/screens/CopyDay.tsx ---- */
+export const copyDay = StyleSheet.create({
+  whole: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    height: 56,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    marginTop: 16,
+    marginBottom: 4,
+  },
+  wholeLabel: {...type_.bodyStrong, fontSize: 15.5, fontWeight: '700', flex: 1},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    minHeight: 64,
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  words: {flex: 1, gap: 2},
+  name: {...type_.bodyStrong, fontSize: 15.5},
+  already: {...type_.caption, fontSize: 12.5, fontWeight: '600'},
+  note: {marginTop: 14},
+  none: {...type_.body, lineHeight: 22, marginTop: 12},
+  actions: {gap: 8, marginTop: 18},
+});
+
+/* ---- src/ui/Totals.tsx ---- */
+export const totals = StyleSheet.create({
+  row: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 16},
+  kcal: {...type_.figureLg, fontSize: 26},
+});
+
+/* ---- src/ui/ConfirmSheet.tsx ---- */
+export const confirmSheet = StyleSheet.create({
+  body: {...type_.body, fontSize: 15, lineHeight: 22, marginTop: 10},
+  stays: {...type_.body, fontSize: 14, lineHeight: 21, marginTop: 10},
+  actions: {gap: 8, marginTop: 18},
+  /** The one solid red button. The same in both themes, so white reads on it. */
+  yes: {
+    height: 56,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#B23F36',
+  },
+  yesLabel: {color: '#FFFFFF'},
+});
+
+/* ---- src/screens/MealList.tsx ---- */
+export const mealList = StyleSheet.create({
+  empty: {alignItems: 'center', paddingTop: 38},
+  tile: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {...type_.cardTitle, fontSize: 19, marginTop: 18},
+  emptyBody: {
+    ...type_.body,
+    fontSize: 14.5,
+    lineHeight: 21,
+    marginTop: 8,
+    paddingHorizontal: 18,
+    textAlign: 'center',
+  },
+  make: {alignSelf: 'stretch', marginTop: 26},
+  more: {marginTop: 16},
+  hint: {...type_.caption, lineHeight: 19, marginTop: 14, textAlign: 'center'},
+});
+
+/* ---- src/screens/SavedMeal.tsx ---- */
+export const savedMeal = StyleSheet.create({
+  edit: {
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editLabel: {...type_.bodyStrong, fontSize: 14},
+  body: {paddingHorizontal: spacing.lg, paddingTop: 20},
+  name: {...type_.productTitle, fontSize: 26, letterSpacing: -0.6},
+  label: {marginTop: 20, marginBottom: 6},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 58,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  words: {flex: 1, gap: 2},
+  note: {...type_.caption, lineHeight: 19, marginTop: 14},
+  actions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});
+
+/* ---- src/screens/MealForm.tsx ---- */
+export const mealForm = StyleSheet.create({
+  body: {paddingHorizontal: spacing.lg, paddingTop: 20},
+  name: {flexDirection: 'row'},
+  missing: {...type_.caption, fontWeight: '600', marginTop: 8},
+  label: {marginTop: 20},
+  none: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  noneText: {...type_.body, fontSize: 14, lineHeight: 20, textAlign: 'center'},
+  amount: {
+    height: 36,
+    paddingHorizontal: 13,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  amountLabel: {...type_.bodyStrong, fontSize: 14},
+  out: {width: 34, height: 34, alignItems: 'center', justifyContent: 'center'},
+  add: {marginTop: 14},
+  delete: {marginTop: 24},
+});
+
+/* ---- src/screens/MealAmount.tsx ---- */
+export const mealAmount = StyleSheet.create({
+  actions: {marginTop: 16},
+});
+
+/* ---- src/screens/MealMenu.tsx ---- */
+export const mealMenu = StyleSheet.create({
+  rows: {marginTop: 10},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    minHeight: 66,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  tile: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  words: {flex: 1, gap: 2},
+  label: {...type_.bodyStrong, fontSize: 15.5},
+});
+
+/* ---- src/screens/SaveMeal.tsx ---- */
+export const saveMeal = StyleSheet.create({
+  name: {flexDirection: 'row', marginTop: 16},
+  missing: {...type_.caption, fontWeight: '600', marginTop: 8},
+  label: {marginTop: 18},
+  note: {marginTop: 14},
+  actions: {marginTop: 16},
+});
+
+/* ---- src/screens/EditFood.tsx ---- */
+export const editFood = StyleSheet.create({
+  body: {paddingHorizontal: spacing.lg, paddingTop: 12},
+  lede: {...type_.caption, lineHeight: 19},
+  row: {flexDirection: 'row', gap: 10, marginTop: 14},
+  uses: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 18},
+  usesText: {lineHeight: 19},
+  remove: {marginTop: 14},
+});
+
+/* ---- src/screens/QuickAdd.tsx ---- */
+export const quickAdd = StyleSheet.create({
+  // A row, because a Field takes its width from one.
+  calories: {flexDirection: 'row', marginTop: 16},
+  macros: {flexDirection: 'row', gap: 8, marginTop: 12},
+  clash: {borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13, marginTop: 12},
+  clashText: {...type_.caption, fontSize: 13.5, lineHeight: 19},
+  clashAction: {
+    ...type_.caption,
+    fontSize: 13.5,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+    paddingTop: 8,
+  },
+  name: {flexDirection: 'row', marginTop: 12},
+  label: {marginTop: 16, marginBottom: 8},
+  actions: {gap: 8, marginTop: 18},
+});
+
+/* ---- src/ui/UndoBar.tsx ---- */
+export const undoBar = StyleSheet.create({
+  bar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    borderRadius: 18,
+    paddingLeft: 18,
+    paddingRight: 8,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  message: {flex: 1},
+  action: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: brand.lime,
+  },
 });
 
 /* ---- src/screens/scan/ReadDebug.tsx ---- */
@@ -685,6 +984,23 @@ export const feedback = StyleSheet.create({
   note: {marginTop: 18, borderRadius: 16, paddingHorizontal: 15, paddingVertical: 13},
   noteText: {...type_.caption, fontSize: 13, lineHeight: 19},
   bar: {paddingHorizontal: spacing.lg, paddingTop: spacing.sm},
+  sent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 40,
+  },
+  sentMark: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
+    backgroundColor: brand.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sentTitle: {...type_.title, marginTop: 20, textAlign: 'center'},
+  sentText: {...type_.body, marginTop: 8, textAlign: 'center'},
+  sentGap: {height: 10},
 });
 
 /* ---- src/screens/WhatsNew.tsx ---- */
@@ -793,7 +1109,9 @@ export const sheet = StyleSheet.create({
   tall: {height: '74%'},
   grab: {width: 38, height: 4, borderRadius: 99, alignSelf: 'center', marginBottom: 16},
   /** Takes the sheet's place in the column, so the panel still sits at the bottom. */
-  lift: {marginTop: 'auto'},
+  lift: {marginTop: 'auto', flexShrink: 1},
+  /** So a sheet with too much in it scrolls, rather than running off the top. */
+  shrinks: {flexShrink: 1},
 });
 
 /* ---- src/components/subjects.tsx ---- */
@@ -983,7 +1301,6 @@ export const today = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  edit: {...type_.caption, fontWeight: '600'},
   starterLede: {...type_.caption, marginTop: 3, marginBottom: 6},
   starterAdd: {
     width: 30,
@@ -1041,7 +1358,21 @@ export const today = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  mealMenu: {width: 30, height: 30, alignItems: 'center', justifyContent: 'center'},
   mealEmpty: {...type_.caption, paddingBottom: 12},
+  copy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    minHeight: 52,
+    marginBottom: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+  },
+  copyDay: {...type_.bodyStrong, fontSize: 14},
+  copyLabel: {...type_.bodyStrong, fontSize: 14},
+  copySub: {...type_.caption, fontSize: 12.5},
   rowText: {flex: 1},
   actions: {
     position: 'absolute',

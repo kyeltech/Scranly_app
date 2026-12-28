@@ -4,6 +4,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {ViewStyle} from 'react-native';
 import {brand, type as type_, useTheme} from '../theme';
 import {ChevronLeft, Info} from './icons';
+import {KeyboardLift} from './KeyboardRoom';
 
 import {kit as styles} from '../styles';
 /**
@@ -14,6 +15,7 @@ import {kit as styles} from '../styles';
 export function Screen({
   children,
   insetBottom = true,
+  lifts = false,
 }: {
   children: React.ReactNode;
   /**
@@ -23,11 +25,13 @@ export function Screen({
    * with `useActionBarInset` — padding here as well would double it.
    */
   insetBottom?: boolean;
+  /** For a screen that is typed on: the keyboard moves it up, button and all. */
+  lifts?: boolean;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = insetBottom ? insets.bottom : 0;
-  return (
+  const page = (
     <View
       style={[
         styles.screen,
@@ -35,6 +39,11 @@ export function Screen({
       ]}>
       {children}
     </View>
+  );
+  return lifts ? (
+    <KeyboardLift style={[styles.screen, {backgroundColor: t.bg}]}>{page}</KeyboardLift>
+  ) : (
+    page
   );
 }
 
@@ -171,11 +180,13 @@ export function Segmented({
  * screens do: a weight you read at a glance is not a macro you tap in.
  *
  *   stat    50 high, value 17 semibold — About you, Goal
+ *   sheet   50 high, value 17 bold     — Quick add
  *   form    48 high, value 16 regular — Create a food's name, brand, serving
  *   compact 46 high, value 16 regular — Create a food's three macros
  */
 const FIELD_SHAPE = {
   stat: {height: 50, radius: 13, pad: 14, value: 17, weight: '600' as const, suffix: 14},
+  sheet: {height: 50, radius: 13, pad: 13, value: 17, weight: '700' as const, suffix: 14},
   form: {height: 48, radius: 13, pad: 14, value: 16, weight: '400' as const, suffix: 14},
   compact: {height: 46, radius: 12, pad: 12, value: 16, weight: '400' as const, suffix: 13},
 };
@@ -192,6 +203,11 @@ export function Field({
   keyboardType = 'default',
   shape = 'stat',
   emphasis = false,
+  focused = false,
+  invalid = false,
+  autoFocus,
+  onFocus,
+  onBlur,
   style,
 }: {
   label: string;
@@ -203,13 +219,21 @@ export function Field({
   shape?: FieldShape;
   /** The one field the screen cannot do without — a lime ring round it. */
   emphasis?: boolean;
+  /** An outline while it is being typed in, on the screens that draw one. */
+  focused?: boolean;
+  /** Still needs something. Red, and the words beside it say what. */
+  invalid?: boolean;
+  autoFocus?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
   style?: ViewStyle;
 }) {
   const t = useTheme();
   const box = FIELD_SHAPE[shape];
+  const edge = invalid ? t.status.over : focused ? t.text : 'transparent';
   return (
     <View style={[styles.field, style]}>
-      <Text style={[type_.label, {color: t.textMuted}]}>{label}</Text>
+      <Text style={[type_.label, {color: invalid ? t.status.over : t.textMuted}]}>{label}</Text>
       <View
         style={[
           styles.fieldBox,
@@ -220,6 +244,7 @@ export function Field({
             backgroundColor: emphasis ? t.verdict.ok : t.fill,
           },
           emphasis ? styles.fieldRing : null,
+          shape === 'sheet' ? [styles.fieldEdge, {borderColor: edge}] : null,
         ]}>
         <TextInput
           value={value}
@@ -228,10 +253,15 @@ export function Field({
           placeholderTextColor={t.textFaint}
           keyboardType={keyboardType}
           accessibilityLabel={label}
+          autoFocus={autoFocus}
+          onFocus={onFocus}
+          onBlur={onBlur}
           style={[
             styles.fieldValue,
             {color: t.text, fontSize: box.value},
             emphasis ? styles.fieldValueRequired : {fontWeight: box.weight},
+            // The hint is not an answer, so it is not set as heavily as one.
+            shape === 'sheet' && !value ? styles.fieldHint : null,
           ]}
         />
         {suffix ? (

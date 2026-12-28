@@ -64,6 +64,74 @@ describe('Weight trend', () => {
     expect(screen.getByText('On-pace line')).toBeTruthy();
   });
 
+  it('has no verdict in the first week, and says why', async () => {
+    await render(
+      <WeightTrend
+        readings={[{dayIndex: 0, kg: 82}]}
+        goalKg={75}
+        weeksRemaining={13}
+        goalDate="24 November"
+      />,
+    );
+
+    expect(screen.getByText('Too early to call')).toBeTruthy();
+    expect(screen.getByText(/^One morning in\. Day to day this is water/)).toBeTruthy();
+    // Nothing is known yet, so nothing may be claimed.
+    expect(screen.queryByText('Behind the pace')).toBeNull();
+    expect(screen.queryByText('On track')).toBeNull();
+    expect(screen.queryByText(/kg a week|you reach/)).toBeNull();
+    // Nor is there an average to name on the chart.
+    expect(screen.queryByText('7-day average')).toBeNull();
+  });
+
+  it('shows the scales as they read in the first week, not an average of them', async () => {
+    await render(
+      <WeightTrend
+        readings={[{dayIndex: 0, kg: 82}, {dayIndex: 1, kg: 81.7}]}
+        goalKg={75}
+        weeksRemaining={13}
+        goalDate="24 November"
+      />,
+    );
+
+    expect(screen.getByText(/^Two mornings in\./)).toBeTruthy();
+    expect(screen.getByText('82.0 kg')).toBeTruthy();
+    expect(screen.getByText('81.7 kg')).toBeTruthy();
+    expect(screen.getByText('6.7 kg')).toBeTruthy();
+    expect(screen.getByText('This week')).toBeTruthy();
+  });
+
+  it('draws the second morning beside the first, not at the far end of the pace line', async () => {
+    // The line is four weeks long. Stretching two days across the same width put
+    // the dot high above the end of it, which is a picture of being behind.
+    await render(
+      <WeightTrend
+        readings={[{dayIndex: 0, kg: 82}, {dayIndex: 1, kg: 81.7}]}
+        goalKg={75}
+        weeksRemaining={13}
+        goalDate="24 November"
+      />,
+    );
+
+    const first = Number(screen.getByTestId('reading-0').props.cx);
+    const second = Number(screen.getByTestId('reading-1').props.cx);
+    expect(second).toBeGreaterThan(first);
+    expect(second - first).toBeLessThan(20);
+  });
+
+  it('counts mornings and not weigh-ins, for somebody who stepped on twice', async () => {
+    await render(
+      <WeightTrend
+        readings={Array.from({length: 9}, () => ({dayIndex: 0, kg: 82}))}
+        goalKg={75}
+        weeksRemaining={13}
+        goalDate="24 November"
+      />,
+    );
+
+    expect(screen.getByText(/^One morning in\./)).toBeTruthy();
+  });
+
   it('says behind rather than flattering a pace that will miss', async () => {
     await render(
       <WeightTrend

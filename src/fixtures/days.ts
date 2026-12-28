@@ -36,7 +36,7 @@ export const anOverBudgetDay: DayView = {
   ],
   // One day over inside a week under it is not a week over, so the screen says
   // where the week stands rather than leaving the red number to speak for seven days.
-  weekNote: {kcal: 320, under: true},
+  weekNote: {kcal: 320, under: true, days: 7},
   meals: mealsFrom([
     {id: '1', name: 'Takeaway pizza', portion: '½ large', kcal: 784, meal: 'Dinner'},
     {id: '2', name: 'Chicken thigh, grilled', portion: '165 g', kcal: 287, meal: 'Lunch'},

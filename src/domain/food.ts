@@ -79,7 +79,9 @@ export type FoodItem = {
  */
 export function food(fields: Omit<FoodItem, 'meta'>): FoodItem {
   const {brand, portion, proteinG, carbsG, fatG} = fields;
-  const macros = `P ${proteinG} C ${carbsG} F ${fatG}`;
+  // One place, for reading only: a scanned portion's macros are fractions.
+  const read = (g: number) => Math.round(g * 10) / 10;
+  const macros = `P ${read(proteinG)} C ${read(carbsG)} F ${read(fatG)}`;
   return {
     ...fields,
     meta: [brand, portion, macros].filter(Boolean).join(' · '),
@@ -95,6 +97,10 @@ export type NewFood = {
   proteinG: string;
   carbsG: string;
   fatG: string;
+  fibreG: string;
+  sugarsG: string;
+  satFatG: string;
+  saltG: string;
 };
 
 /**
@@ -126,9 +132,58 @@ export function fromForm(fields: NewFood): FoodItem | undefined {
     proteinG: orZero(fields.proteinG),
     carbsG: orZero(fields.carbsG),
     fatG: orZero(fields.fatG),
+    fibreG: orUnsaid(fields.fibreG),
+    more: moreFrom(fields),
     yours: true,
     mine: true,
   });
+}
+
+/**
+ * A food corrected from the form, still the same food.
+ *
+ * The form asks in grams. A food sold by the glass or the cube shows a blank
+ * there, and leaving it blank keeps the serving it had.
+ */
+export function correctFood(was: FoodItem, fields: NewFood): FoodItem | undefined {
+  const now = fromForm(fields);
+  if (now === undefined) {
+    return undefined;
+  }
+  const kept = fields.servingG.trim() === '';
+  return food({
+    ...was,
+    name: now.name,
+    brand: now.brand,
+    portion: kept ? was.portion : now.portion,
+    portionG: kept ? was.portionG : Number.parseFloat(fields.servingG),
+    kcal: now.kcal,
+    proteinG: now.proteinG,
+    carbsG: now.carbsG,
+    fatG: now.fatG,
+    fibreG: now.fibreG,
+    // What the form shows was there to be checked. The rest of the panel was
+    // for the old numbers, and nobody has.
+    more: now.more,
+  });
+}
+
+/** The rest of the panel off the form, or nothing when all of it was left blank. */
+function moreFrom(fields: NewFood): MoreNutrition | undefined {
+  const more: MoreNutrition = {};
+  for (const key of ['sugarsG', 'satFatG', 'saltG'] as const) {
+    const grams = orUnsaid(fields[key]);
+    if (grams !== undefined) {
+      more[key] = grams;
+    }
+  }
+  return Object.keys(more).length > 0 ? more : undefined;
+}
+
+/** Blank here stays blank: unlike a macro, nothing has to be added up without it. */
+function orUnsaid(text: string): number | undefined {
+  const n = Number.parseFloat(text);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function orZero(text: string): number {
@@ -139,14 +194,14 @@ function orZero(text: string): number {
 /**
  * A scanned label, as the Create a food form.
  *
- * The screen promises "Scan the label instead — faster, and it fills all of
+ * The screen promises "Scan the packet instead — faster, and it fills all of
  * this in", and until now it filled in nothing: the reading was parsed and
  * then dropped on the way to an empty form.
  *
- * **The serving column wins.** A panel states per 100 g and, usually, per
- * serving; the second is what you ate, and it is the one the pack's own
- * "1/2 can" refers to. With no serving column the per-100 g figures are used
- * and the serving reads 100 g, which is true rather than convenient.
+ * **The column picked on the sheet wins.** A panel states per 100 g and,
+ * usually, per serving, and the sheet says it saves the one you pick. When the
+ * label only had the other one, that is used: numbers from the pack beat an
+ * empty form, and the serving says which they are.
  *
  * A nutrient the parser could not find is left blank, never zero. Blank reads
  * as unknown and invites a human to look; a zero is a claim that the food has
@@ -156,10 +211,12 @@ export function fromReading(reading: {
   servingG?: number;
   per100: Partial<Record<string, number>>;
   perServing: Partial<Record<string, number>>;
-}): NewFood {
-  const hasServing = reading.perServing.energyKcal !== undefined;
-  const column = hasServing ? reading.perServing : reading.per100;
-  const servingG = hasServing ? reading.servingG : 100;
+}, picked: 'per100' | 'perServing' = 'perServing'): NewFood {
+  const stated = (one: 'per100' | 'perServing') => reading[one].energyKcal !== undefined;
+  const other = picked === 'per100' ? 'perServing' : 'per100';
+  const from = stated(picked) ? picked : stated(other) ? other : 'per100';
+  const column = reading[from];
+  const servingG = from === 'perServing' ? reading.servingG : 100;
 
   return {
     // A nutrition panel carries neither, so they stay for the person to type.
@@ -170,6 +227,10 @@ export function fromReading(reading: {
     proteinG: asText(column.protein),
     carbsG: asText(column.carbs),
     fatG: asText(column.fat),
+    fibreG: asText(column.fibre),
+    sugarsG: asText(column.sugars),
+    satFatG: asText(column.saturates),
+    saltG: asText(column.salt),
   };
 }
 

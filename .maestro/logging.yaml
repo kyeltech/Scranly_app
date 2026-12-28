@@ -1,32 +1,37 @@
 # The path that matters: open the app, log two foods, get back to the ring.
-appId: com.scranly
+appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Set up my targets"
-    commands:
-      - tapOn: "Set up my targets"
-      - tapOn: "Continue"
-      - tapOn: "Continue"
-      - tapOn: "See my targets"
-      - tapOn: "Start logging"
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
 
 # Not "kcal left" yet: a day with nothing on it reads "kcal to spend".
 - assertVisible: "Log food"
 - tapOn: "Log food"
 
 # Still the Add food header — this one did not change. The Today screen's
-# equivalent is now "Week".
+# equivalent is now "Weight".
+# Nobody has eaten anything on a fresh install, and it no longer says they have.
 - assertVisible: "EATEN THIS WEEK"
+- assertVisible: "Nothing yet this week.*"
+- assertNotVisible: "Porridge oats"
 
 # The + picks a food; its name opens the food's own page, which is the way in
 # that meals.yaml takes. Pick two, and add them in one go.
+- tapOn: "Search foods and brands"
+- inputText: "oats"
 - tapOn: "Add Porridge oats"
 - assertVisible: "Add 1 item"
+# The first pick survives clearing the search to look for the second.
+- tapOn: "Clear search"
+- tapOn: "Search foods and brands"
+- inputText: "milk"
 - tapOn: "Add Semi-skimmed milk"
 - assertVisible: "Add 2 items"
 - assertVisible: "250 kcal"
@@ -37,3 +42,11 @@ appId: com.scranly
 - scrollUntilVisible:
     element:
       text: "Semi-skimmed milk"
+
+# And now it is theirs: what was just logged, and not the foods it was picked from.
+- tapOn: "Log food"
+- assertVisible: "EATEN THIS WEEK"
+- assertVisible: "Porridge oats"
+- assertNotVisible: "Nothing yet this week.*"
+- tapOn: "Frequent"
+- assertVisible: "MOST LOGGED"

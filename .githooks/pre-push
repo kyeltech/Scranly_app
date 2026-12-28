@@ -11,8 +11,10 @@
 # commit.
 #
 # Enabled by `git config core.hooksPath .githooks`, same as commit-msg.
-# A genuine emergency goes round it with `git push --no-verify`, which is a
-# deliberate act and leaves a trace in the reflog.
+#
+# Do not push round it. Git lets `--no-verify` skip this hook and offers no other
+# that runs before a push, so what cannot be skipped has to be on GitHub, where
+# the same suite runs on every pull request.
 
 RECEIPT=.maestro/.passed
 head=$(git rev-parse HEAD)
@@ -21,8 +23,6 @@ if [ ! -f "$RECEIPT" ]; then
   echo "pre-push: the end-to-end suite has not been run." >&2
   echo "" >&2
   echo "  yarn e2e        # against a running Android emulator" >&2
-  echo "" >&2
-  echo "Pushing without it: git push --no-verify" >&2
   exit 1
 fi
 
@@ -33,8 +33,6 @@ if [ "$passed" != "$head" ]; then
   echo "          and you are pushing $(echo "$head" | cut -c1-7)." >&2
   echo "" >&2
   echo "  yarn e2e        # run them again against what you are pushing" >&2
-  echo "" >&2
-  echo "Pushing without it: git push --no-verify" >&2
   exit 1
 fi
 

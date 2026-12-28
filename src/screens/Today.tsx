@@ -2,9 +2,13 @@ import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
-import {Cog, Plus, Scanner, TrendUp} from '../ui/icons';
+import {ChevronRight, Cog, Copy, Dots, Plus, Scanner, TrendUp} from '../ui/icons';
+import {sizeToFit} from '../lib/fit';
 import {MINUS, withThousands} from '../lib/format';
 import {Screen, useActionBarInset} from '../ui';
+import {foodCount} from '../domain/copy';
+import type {CopyMeal} from '../domain/copy';
+import UndoBar from '../ui/UndoBar';
 import {brand, type as type_, useTheme} from '../theme';
 import type {Palette} from '../theme';
 import type {DayView, MacroKey, MealName} from '../domain/day';
@@ -27,8 +31,15 @@ type Props = {
   onDay?: () => void;
   /** The one-tap starters on an empty day. */
   onStarter?: (id: string) => void;
-  /** Change what is already logged. */
-  onEdit?: () => void;
+  /** A logged food was tapped, to be changed or deleted. By its entry's id. */
+  onFood?: (id: string) => void;
+  /** Yesterday's meals, to copy into today. A past day has none to offer. */
+  yesterday?: CopyMeal[];
+  onCopy?: (meal?: MealName) => void;
+  /** The dots beside a meal with something in it. */
+  onMenu?: (meal: MealName) => void;
+  /** Something was just deleted or copied, and can be undone. */
+  undo?: {message: string; action: string; onPress: () => void};
   /** The stepper either side of a past day's date, and the way back. */
   onPrevDay?: () => void;
   onNextDay?: () => void;
@@ -52,6 +63,17 @@ const MACRO_COLOUR: Record<MacroKey, keyof Palette['macroBar']> = {
  * The screen the app opens on. It renders what it is handed and works nothing
  * out for itself — see src/domain/day.ts.
  */
+/** Across the inside of the ring at the top of the figure, with air either side. */
+const RING_ROOM = 138;
+
+/** With one day logged the week is that day, so it is called that. */
+function weekWords(days: number, past = false): string {
+  if (days > 1) {
+    return 'This week you are';
+  }
+  return past ? 'That day you were' : 'Today you are';
+}
+
 export default function Today({
   day,
   onScan,
@@ -60,7 +82,11 @@ export default function Today({
   onSettings,
   onDay,
   onStarter,
-  onEdit,
+  onFood,
+  yesterday,
+  onCopy,
+  onMenu,
+  undo,
   onPrevDay,
   onNextDay,
   onToday,
@@ -128,7 +154,7 @@ export default function Today({
                 onPress={onWeek}
                 style={[styles.chip, {backgroundColor: t.fill}]}
                 accessibilityRole="button">
-                <Text style={[styles.chipLabel, {color: t.text}]}>Week</Text>
+                <Text style={[styles.chipLabel, {color: t.text}]}>Weight</Text>
               </Pressable>
             )}
             <Pressable
@@ -136,7 +162,7 @@ export default function Today({
               accessibilityRole="button"
               accessibilityLabel="Settings"
               style={[styles.cog, {backgroundColor: t.fill}]}>
-              <Cog colour={t.text} size={16} />
+              <Cog colour={t.text} />
             </Pressable>
           </View>
         </View>
@@ -168,7 +194,17 @@ export default function Today({
             label={`${figure} ${caption}`}
           />
           <View style={styles.ringCentre} pointerEvents="none">
-            <Text style={[type_.figureHero, {color: over ? t.status.over : t.text}]}>
+            {/* The ring stays the size it is whatever the phone's text size, so
+                the figure does too: it is sized to the ring. */}
+            <Text
+              allowFontScaling={false}
+              style={[
+                type_.figureHero,
+                {
+                  color: over ? t.status.over : t.text,
+                  fontSize: sizeToFit(figure, RING_ROOM, type_.figureHero.fontSize),
+                },
+              ]}>
               {figure}
             </Text>
             <Text style={[styles.caption, {color: captionColour}]}>{caption}</Text>
@@ -177,11 +213,11 @@ export default function Today({
         </View>
 
         {day.weekNote ? (
-          <View style={styles.weekNote}>
+          <View testID="week-note" style={styles.weekNote}>
             <View style={[styles.weekPill, {backgroundColor: t.fill}]}>
               <TrendUp colour={day.weekNote.under ? t.status.under : t.status.over} size={15} />
               <Text style={[styles.weekLabel, {color: t.text}]}>
-                This week you are{' '}
+                {weekWords(day.weekNote.days, day.past)}{' '}
                 {/* The figure carries the colour, not the sentence: the whole
                     point of the pill is the one word 'under' or 'over'. */}
                 <Text
@@ -280,9 +316,9 @@ export default function Today({
             <Text style={[type_.sectionTitle, {color: t.text}]}>
               {day.past ? 'Logged that day' : 'Logged today'}
             </Text>
-            {!empty ? (
-              <Pressable onPress={onEdit} accessibilityRole="button">
-                <Text style={[styles.edit, {color: t.text}]}>Edit</Text>
+            {yesterday ? (
+              <Pressable onPress={() => onCopy?.()} accessibilityRole="button" hitSlop={10}>
+                <Text style={[styles.copyDay, {color: t.text}]}>Copy yesterday</Text>
               </Pressable>
             ) : null}
           </View>
@@ -296,6 +332,16 @@ export default function Today({
                 <Text style={[type_.figureMd, {color: t.textMuted}]}>
                   {withThousands(meal.kcal)}
                 </Text>
+                {meal.foods.length > 0 ? (
+                  <Pressable
+                    onPress={() => onMenu?.(meal.name)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${meal.name} options`}
+                    hitSlop={7}
+                    style={styles.mealMenu}>
+                    <Dots colour={t.textMuted} size={18} />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   onPress={() => onLogFood?.(meal.name)}
                   accessibilityRole="button"
@@ -306,24 +352,31 @@ export default function Today({
               </View>
 
               {meal.foods.length === 0 ? (
-                <Text style={[styles.mealEmpty, {color: t.textMuted}]}>
-                  Nothing yet
-                </Text>
+                <Nothing
+                  before={yesterday?.find(m => m.name === meal.name)}
+                  onCopy={() => onCopy?.(meal.name)}
+                />
               ) : (
                 meal.foods.map(food => (
-                  <View
+                  <Pressable
                     key={food.id}
+                    onPress={() => onFood?.(food.id)}
+                    accessibilityRole="button"
+                    accessibilityHint="Change the amount or delete it"
                     style={[styles.row, {borderBottomColor: t.line}]}>
                     <View style={styles.rowText}>
                       <Text style={[type_.bodyStrong, {color: t.text}]}>
                         {food.name}
                       </Text>
-                      <Text style={[type_.caption, {color: t.textMuted}]}>
-                        {food.portion}
-                      </Text>
+                      {food.portion ? (
+                        <Text style={[type_.caption, {color: t.textMuted}]}>
+                          {food.portion}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
-                  </View>
+                    <ChevronRight colour={t.textFaint} size={14} />
+                  </Pressable>
                 ))
               )}
             </View>
@@ -355,6 +408,31 @@ export default function Today({
           <Text style={[type_.bodyStrong, {color: brand.onLime}]}>Log food</Text>
         </Pressable>
       </View>
+      {undo ? <UndoBar {...undo} /> : null}
     </Screen>
+  );
+}
+
+/** A meal with nothing in it: what it had yesterday, or that there is nothing yet. */
+function Nothing({before, onCopy}: {before?: CopyMeal; onCopy: () => void}) {
+  const t = useTheme();
+  if (before === undefined) {
+    return <Text style={[styles.mealEmpty, {color: t.textMuted}]}>Nothing yet</Text>;
+  }
+  return (
+    <Pressable
+      onPress={onCopy}
+      accessibilityRole="button"
+      style={[styles.copy, {backgroundColor: t.fill}]}>
+      <Copy colour={t.text} size={16} />
+      <View style={styles.rowText}>
+        <Text style={[styles.copyLabel, {color: t.text}]}>
+          {`Copy yesterday’s ${before.name.toLowerCase()}`}
+        </Text>
+        <Text style={[styles.copySub, {color: t.textMuted}]}>
+          {`${foodCount(before.entries.length)} · ${withThousands(before.kcal)} kcal`}
+        </Text>
+      </View>
+    </Pressable>
   );
 }

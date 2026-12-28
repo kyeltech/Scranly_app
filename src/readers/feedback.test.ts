@@ -9,7 +9,7 @@ import {ACCESS_KEY, canSend, fieldsFor, sendFeedback} from './feedback';
 import {payloadFor} from '../domain/feedback';
 
 const payload = payloadFor(
-  {wants: ['Saved meals'], confusing: 'the chart', anything: ''},
+  {wants: ['Recipes'], confusing: 'the chart', anything: ''},
   '1.0 (4)',
 );
 
@@ -36,7 +36,7 @@ describe('a send', () => {
     expect(body).toEqual({
       access_key: key,
       subject: 'Scranly 1.0 (4) — feedback',
-      wants: 'Saved meals',
+      wants: 'Recipes',
       confusing: 'the chart',
       anything: '—',
       release: '1.0 (4)',
@@ -92,11 +92,11 @@ describe('a send', () => {
 describe('the fields this service wants', () => {
   it('joins the picks into one string, since arrays are not documented', () => {
     const fields = fieldsFor(
-      payloadFor({wants: ['Saved meals', 'Water'], confusing: '', anything: ''}, '1.0 (4)'),
+      payloadFor({wants: ['Recipes', 'Water'], confusing: '', anything: ''}, '1.0 (4)'),
       key,
     );
 
-    expect(fields.wants).toBe('Saved meals, Water');
+    expect(fields.wants).toBe('Recipes, Water');
   });
 
   it('says a dash where there is no answer, not an empty field', () => {
