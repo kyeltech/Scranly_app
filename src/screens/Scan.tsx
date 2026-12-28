@@ -108,7 +108,7 @@ export default function Scan({
   /** Log a scanned product at the chosen serving, to the chosen meal. */
   onLog?: (item: FoodItem, meal: MealName) => void;
   /** The reading comes with it: the label was read, so the form can be filled. */
-  onCreateFromLabel?: (reading?: LabelReading) => void;
+  onCreateFromLabel?: (reading?: LabelReading, column?: LabelColumn) => void;
   /**
    * Off to the scales, with the product that was found so the portion screen
    * can name and count it. No product on the plate path: nothing was scanned.
@@ -490,8 +490,8 @@ export default function Scan({
             unread={labelRead?.reading.unread}
             column={column}
             onColumn={setColumn}
-            onFix={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading)}
-            onSave={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading)}
+            onFix={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading, column)}
+            onSave={() => onCreateFromLabel?.(labelRead?.reading ?? labelReading, column)}
           />
         ) : undefined
       }>

@@ -81,6 +81,7 @@ import type {WeightEntry} from '../domain/weight';
 import type {WeightStore} from '../store/weight';
 import {useThemeName} from '../theme';
 import type {Mode} from '../components/Viewfinder';
+import type {LabelColumn} from '../screens/scan/sheets';
 import type {LabelReading} from '../readers/label';
 import type {MealName} from '../domain/day';
 
@@ -102,7 +103,7 @@ export type RootParams = {
    * a meal, so does the meal.
    */
   CreateFood:
-    | {reading?: LabelReading; meal?: MealName; food?: FoodItem; forMeal?: boolean}
+    | {reading?: LabelReading; column?: LabelColumn; meal?: MealName; food?: FoodItem; forMeal?: boolean}
     | undefined;
   /**
    * One screen, three readers. Only the mode and the meal travel: the screen's
@@ -780,7 +781,7 @@ export default function Root({
                 route.params?.food
                   ? toForm(route.params.food)
                   : route.params?.reading
-                  ? fromReading(route.params.reading)
+                  ? fromReading(route.params.reading, route.params.column)
                   : undefined
               }
               // The same form, filled again by a scan that started from it.
@@ -860,9 +861,10 @@ export default function Root({
               }}
               // The meal and what it is for travel on, so a pack nobody has
               // scanned before still lands where this one was going.
-              onCreateFromLabel={reading => {
+              onCreateFromLabel={(reading, column) => {
                 const params = {
                   reading,
+                  column,
                   meal: route.params?.meal,
                   forMeal: route.params?.forMeal,
                 };

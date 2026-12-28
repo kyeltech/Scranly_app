@@ -324,11 +324,26 @@ describe('creating a food from a label', () => {
     // The label mode, read, with its panel showing.
     await fireEvent.press(screen.getByText('Label'));
     await fireEvent.press(screen.getByLabelText('Take the photo'));
+    await fireEvent.press(screen.getByText('Per serving (30 g)'));
     await fireEvent.press(screen.getByText('Save this food'));
 
     // The fixture panel's serving column, in the form rather than on the floor.
     expect(screen.getByDisplayValue('30')).toBeTruthy();
     expect(screen.getByDisplayValue('125')).toBeTruthy();
+  });
+
+  it('fills it with per 100 g when that is the column showing', async () => {
+    await launch(
+      <Root store={setUp()} diary={memoryDiary()} foods={memoryFoods()} initialRoute="Scan" />,
+    );
+    await fireEvent.press(screen.getByText('Label'));
+    await fireEvent.press(screen.getByLabelText('Take the photo'));
+    // What is on the sheet is what is saved, and it opens on per 100 g.
+    expect(screen.getByText('416 kcal')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Save this food'));
+
+    expect(screen.getByLabelText('SERVING').props.value).toBe('100');
+    expect(screen.getByLabelText('CALORIES').props.value).toBe('416');
   });
 });
 
@@ -390,7 +405,7 @@ describe('scanning from Create a food', () => {
     await fireEvent.press(screen.getByText('Save this food'));
 
     expect(screen.getByLabelText('NAME').props.value).toBe('My cheese');
-    expect(screen.getByLabelText('CALORIES').props.value).toBe('125');
+    expect(screen.getByLabelText('CALORIES').props.value).toBe('416');
 
     // One form: back is Add food, not the scanner or an emptier copy.
     await fireEvent.press(screen.getByLabelText('Back'));

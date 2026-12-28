@@ -26,6 +26,18 @@ describe('a label, as the Create a food form', () => {
     );
   });
 
+  it('uses the per 100 g column when that is the one that was picked', () => {
+    // The sheet says 'Scranly saves the one you pick', and it saved the serving.
+    expect(fromReading(tuna, 'per100')).toEqual(
+      expect.objectContaining({servingG: '100', kcal: '109', proteinG: '24.9', saltG: '0.73'}),
+    );
+  });
+
+  it('uses the only column there is, whichever was picked', () => {
+    expect(fromReading({...tuna, perServing: {}}, 'perServing').kcal).toBe('109');
+    expect(fromReading({...tuna, per100: {}}, 'per100').kcal).toBe('55');
+  });
+
   it('brings the rest of the panel with it, in the same column', () => {
     expect(fromReading({...tuna, perServing: {...tuna.perServing, fibre: 1.5}})).toEqual(
       expect.objectContaining({fibreG: '1.5', sugarsG: '0', satFatG: '0.2', saltG: '0.37'}),

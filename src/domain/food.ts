@@ -198,10 +198,10 @@ function orZero(text: string): number {
  * this in", and until now it filled in nothing: the reading was parsed and
  * then dropped on the way to an empty form.
  *
- * **The serving column wins.** A panel states per 100 g and, usually, per
- * serving; the second is what you ate, and it is the one the pack's own
- * "1/2 can" refers to. With no serving column the per-100 g figures are used
- * and the serving reads 100 g, which is true rather than convenient.
+ * **The column picked on the sheet wins.** A panel states per 100 g and,
+ * usually, per serving, and the sheet says it saves the one you pick. When the
+ * label only had the other one, that is used: numbers from the pack beat an
+ * empty form, and the serving says which they are.
  *
  * A nutrient the parser could not find is left blank, never zero. Blank reads
  * as unknown and invites a human to look; a zero is a claim that the food has
@@ -211,10 +211,12 @@ export function fromReading(reading: {
   servingG?: number;
   per100: Partial<Record<string, number>>;
   perServing: Partial<Record<string, number>>;
-}): NewFood {
-  const hasServing = reading.perServing.energyKcal !== undefined;
-  const column = hasServing ? reading.perServing : reading.per100;
-  const servingG = hasServing ? reading.servingG : 100;
+}, picked: 'per100' | 'perServing' = 'perServing'): NewFood {
+  const stated = (one: 'per100' | 'perServing') => reading[one].energyKcal !== undefined;
+  const other = picked === 'per100' ? 'perServing' : 'per100';
+  const from = stated(picked) ? picked : stated(other) ? other : 'per100';
+  const column = reading[from];
+  const servingG = from === 'perServing' ? reading.servingG : 100;
 
   return {
     // A nutrition panel carries neither, so they stay for the person to type.
