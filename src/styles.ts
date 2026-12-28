@@ -165,7 +165,11 @@ export const animatedSplash = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 20,
+    // The big icons run off the edges.
+    overflow: 'hidden',
   },
+  icons: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0},
+  icon: {position: 'absolute', left: '50%', top: '50%'},
   mark: {width: 116, height: 116},
   brand: {...type_.brand},
   tag: {...type_.tag},

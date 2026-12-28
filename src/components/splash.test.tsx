@@ -7,9 +7,10 @@
  * None of it had been exercised — the component was only ever rendered.
  */
 import React from 'react';
-import {AccessibilityInfo, Animated, processColor} from 'react-native';
+import {AccessibilityInfo, Animated, StyleSheet, processColor} from 'react-native';
 import {act, render, screen} from '@testing-library/react-native';
 import AnimatedSplash from './AnimatedSplash';
+import {SPLASH_ICONS} from './splashIcons';
 import {schemes, timing} from '../theme';
 import {MARK_LENGTH} from '../ui/icons';
 
@@ -87,24 +88,76 @@ describe('AnimatedSplash', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
-  it('holds the finished frame briefly, then hands over', async () => {
+  it('hands over when the animation ends, and not before', async () => {
     motion(false);
     const animation = stubAnimation();
     const onFinish = jest.fn();
 
     await render(<AnimatedSplash onFinish={onFinish} />);
     await settle();
+    expect(onFinish).not.toHaveBeenCalled();
 
-    // The animation reports itself done.
+    // The last thing it does is fade away, so there is nothing left to hold.
     await act(async () => {
       animation.start.mock.calls[0][0]({finished: true});
     });
-    expect(onFinish).not.toHaveBeenCalled();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the app underneath before it starts to fade', async () => {
+    motion(false);
+    const animation = stubAnimation();
+    const onReveal = jest.fn();
+    const onFinish = jest.fn();
+
+    await render(<AnimatedSplash onReveal={onReveal} onFinish={onFinish} />);
+    await settle();
 
     await act(async () => {
-      jest.advanceTimersByTime(timing.holdAfter);
+      jest.advanceTimersByTime(timing.pullDelay - 1);
     });
-    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onReveal).not.toHaveBeenCalled();
+
+    // As the icons are pulled in: early enough to be drawn by the fade, late
+    // enough that drawing it does not hold up the stroke of the mark.
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    expect(timing.pullDelay).toBeGreaterThanOrEqual(timing.markIn);
+    expect(timing.pullDelay).toBeLessThan(timing.fadeDelay);
+    expect(animation.start).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('bursts every icon out of the mark, hidden until it does', async () => {
+    motion(false);
+    stubAnimation();
+
+    await render(<AnimatedSplash onFinish={jest.fn()} />);
+    await settle();
+
+    const icons = screen.getAllByTestId(/^splash-icon-/, {includeHiddenElements: true});
+    expect(icons).toHaveLength(SPLASH_ICONS.length);
+    icons.forEach(icon =>
+      expect(StyleSheet.flatten(icon.props.style).opacity).toBe(0),
+    );
+  });
+
+  it('keeps the icons out of the way of a screen reader', async () => {
+    motion(false);
+    stubAnimation();
+
+    await render(<AnimatedSplash onFinish={jest.fn()} />);
+    await settle();
+
+    expect(screen.queryAllByTestId(/^splash-icon-/)).toHaveLength(0);
+    expect(screen.getByLabelText('Scranly')).toBeTruthy();
+  });
+
+  it('is over in under two seconds', () => {
+    // Everybody sees this every time they open the app.
+    expect(timing.fadeDelay + timing.fadeOut).toBeLessThan(2000);
   });
 
   it('does not hand over when the animation was interrupted', async () => {
@@ -117,7 +170,6 @@ describe('AnimatedSplash', () => {
 
     await act(async () => {
       animation.start.mock.calls[0][0]({finished: false});
-      jest.advanceTimersByTime(timing.holdAfter * 4);
     });
 
     expect(onFinish).not.toHaveBeenCalled();
@@ -136,27 +188,29 @@ describe('AnimatedSplash', () => {
     expect(animation.stop).toHaveBeenCalled();
   });
 
-  it('does not hand over after it has gone away', async () => {
+  it('neither hands over nor asks for the app after it has gone away', async () => {
     motion(false);
     const animation = stubAnimation();
+    const onReveal = jest.fn();
     const onFinish = jest.fn();
 
-    const view = await render(<AnimatedSplash onFinish={onFinish} />);
+    const view = await render(
+      <AnimatedSplash onReveal={onReveal} onFinish={onFinish} />,
+    );
     await settle();
     const done = animation.start.mock.calls[0][0];
 
     await act(async () => {
-      done({finished: true});
-    });
-    await act(async () => {
       view.unmount();
     });
     await act(async () => {
-      jest.advanceTimersByTime(timing.holdAfter * 4);
+      done({finished: true});
+      jest.advanceTimersByTime(timing.pullDelay * 4);
     });
 
-    // The hold timer was cleared: calling onFinish here would start the app
-    // behind a screen that is no longer there.
+    // Calling either here would start the app behind a screen that is no
+    // longer there.
+    expect(onReveal).not.toHaveBeenCalled();
     expect(onFinish).not.toHaveBeenCalled();
   });
 

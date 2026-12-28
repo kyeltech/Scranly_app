@@ -150,7 +150,7 @@ export default function Today({
               accessibilityRole="button"
               accessibilityLabel="Settings"
               style={[styles.cog, {backgroundColor: t.fill}]}>
-              <Cog colour={t.text} size={16} />
+              <Cog colour={t.text} />
             </Pressable>
           </View>
         </View>

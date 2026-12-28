@@ -3,8 +3,10 @@
  */
 
 import React from 'react';
-import {render, screen} from '@testing-library/react-native';
+import {AccessibilityInfo, Animated} from 'react-native';
+import {act, render, screen} from '@testing-library/react-native';
 import {mmkvStore} from '../src/store/mmkv';
+import {timing} from '../src/theme';
 import App from '../App';
 
 /**
@@ -30,6 +32,54 @@ beforeEach(() => {
 
 test('renders correctly', async () => {
   await render(<App />);
+});
+
+/**
+ * Opening the app. A second screen used to follow the splash for a fixed 1.6
+ * seconds, standing in for a read that MMKV answers at once.
+ */
+describe('opening the app', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const welcome = () => screen.queryByText('Set up my targets');
+  // By its mark: the welcome screen carries the same line under the name.
+  const splash = () => screen.queryByTestId('splash-mark');
+
+  it('goes straight from the splash to the app, with no wait in between', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+
+    await render(<App />);
+    await act(async () => {});
+
+    // No timer has been run: whatever is on screen is there already.
+    expect(welcome()).toBeTruthy();
+    expect(screen.queryByText('Getting your day ready')).toBeNull();
+    expect(splash()).toBeNull();
+  });
+
+  it('draws the app under the splash, so the fade has something to show', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const start = jest.fn();
+    jest
+      .spyOn(Animated, 'parallel')
+      .mockReturnValue({start, stop: jest.fn(), reset: jest.fn()} as never);
+
+    await render(<App />);
+    await act(async () => {});
+    expect(welcome()).toBeNull();
+
+    await act(async () => {
+      jest.advanceTimersByTime(timing.pullDelay);
+    });
+    expect(welcome()).toBeTruthy();
+    expect(splash()).toBeTruthy();
+
+    await act(async () => {
+      start.mock.calls[0][0]({finished: true});
+    });
+    expect(welcome()).toBeTruthy();
+    expect(splash()).toBeNull();
+  });
 });
 
 /**

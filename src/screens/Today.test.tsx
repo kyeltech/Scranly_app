@@ -64,6 +64,14 @@ describe('Today', () => {
     expect(colourOf('146 / 146g')).toBe(colourOf('142 / 188g'));
   });
 
+  it('draws a gear on the way to Settings, not a target', async () => {
+    await render(<Today day={aNormalDay} />);
+
+    expect(
+      within(screen.getByRole('button', {name: 'Settings'})).getByTestId('gear'),
+    ).toBeTruthy();
+  });
+
   it('reaches Weight and Settings from the header, since there is no tab bar', async () => {
     const onWeek = jest.fn();
     const onSettings = jest.fn();

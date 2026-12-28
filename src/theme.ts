@@ -251,6 +251,8 @@ type Scheme = {
     background: string;
     foreground: string;
     tag: string;
+    /** The big icons in the burst, which sit behind the rest. */
+    far: string;
     statusBar: 'dark-content' | 'light-content';
   };
   loading: {
@@ -269,6 +271,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.lime,
       foreground: brand.ink900,
       tag: 'rgba(22, 40, 31, 0.62)',
+      far: brand.limeDeep,
       statusBar: 'dark-content',
     },
     loading: {
@@ -286,6 +289,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.ink900,
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
+      far: 'rgba(255, 255, 255, 0.28)',
       statusBar: 'light-content',
     },
     loading: {
@@ -303,6 +307,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       background: brand.black900,
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
+      far: 'rgba(255, 255, 255, 0.28)',
       statusBar: 'light-content',
     },
     loading: {
@@ -403,7 +408,15 @@ export const timing = {
   brandIn: 620,
   brandDelay: 340,
   tagDelay: 560,
-  holdAfter: 260,
+  /** The icons leave the mark while it is still drawing itself. */
+  burstDelay: 380,
+  burstIn: 340,
+  /** Everything is pulled back in, and the app is drawn underneath. */
+  pullDelay: 1130,
+  pullIn: 260,
+  /** Then the splash fades away over it. */
+  fadeDelay: 1360,
+  fadeOut: 330,
   /** One full draw-in / draw-out cycle of the mark on the loading screen. */
   markLoop: 1400,
 } as const;

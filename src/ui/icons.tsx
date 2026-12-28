@@ -96,16 +96,18 @@ export function SearchGlass({colour, size = 18}: P) {
   );
 }
 
-export function Cog({colour, size = 16}: P) {
+/** The way to Settings. Eight teeth, drawn as one outline so it reads as a gear at 18. */
+export function Cog({colour, size = 18}: P) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={3} fill="none" stroke={colour} strokeWidth={2} />
+    <Svg width={size} height={size} viewBox="0 0 24 24" testID="gear">
       <Path
-        d="M4 12h2M18 12h2M12 4v2M12 18v2"
+        d="M10.2 4.9L10.5 2.1L13.5 2.1L13.8 4.9L15.7 5.7L17.9 4L20 6.1L18.3 8.3L19.1 10.2L21.9 10.5L21.9 13.5L19.1 13.8L18.3 15.7L20 17.9L17.9 20L15.7 18.3L13.8 19.1L13.5 21.9L10.5 21.9L10.2 19.1L8.3 18.3L6.1 20L4 17.9L5.7 15.7L4.9 13.8L2.1 13.5L2.1 10.5L4.9 10.2L5.7 8.3L4 6.1L6.1 4L8.3 5.7z"
+        fill="none"
         stroke={colour}
         strokeWidth={2}
-        strokeLinecap="round"
+        strokeLinejoin="round"
       />
+      <Circle cx={12} cy={12} r={2.8} fill="none" stroke={colour} strokeWidth={2} />
     </Svg>
   );
 }
