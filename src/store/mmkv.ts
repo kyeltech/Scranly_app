@@ -11,6 +11,9 @@ import type {DiaryEntry} from '../domain/diary';
 import {corrected, isFood} from './foods';
 import type {FoodStore} from './foods';
 import type {FoodItem} from '../domain/food';
+import {FIRST_PLAN} from '../domain/fasting';
+import {isFast, isPlan} from './fasting';
+import type {FastingStore} from './fasting';
 import {isWeightEntry} from './weight';
 import type {SeenStore} from './seen';
 import type {WeightStore} from './weight';
@@ -44,6 +47,12 @@ export const MEALS_KEY = 'meals';
 
 /** The weigh-ins, as a JSON array. A single number a few times a week — tiny. */
 export const WEIGHT_KEY = 'weight';
+
+/** The fasting plan. One small record, there only once fasting has been turned on. */
+export const FASTING_PLAN_KEY = 'fastingPlan';
+
+/** The fasts, as a JSON array. At most one a day or so. */
+export const FASTS_KEY = 'fasts';
 
 /** The last release whose what's-new sheet was dismissed. One short string. */
 export const SEEN_KEY = 'seenRelease';
@@ -348,6 +357,47 @@ export function mmkvWeight(): WeightStore {
       }
       storage.set(WEIGHT_KEY, JSON.stringify([...current(storage), entry]));
     },
+  };
+}
+
+/**
+ * The fasting plan and the fasts, on disk (ADR-0016).
+ *
+ * Two keys, because they fail apart: a plan that cannot be read turns fasting
+ * off and leaves every past fast where it was.
+ */
+export function mmkvFasting(): FastingStore {
+  const storage = open();
+
+  const parsed = (store: MMKV, key: string): unknown => {
+    try {
+      return JSON.parse(store.getString(key) ?? 'null');
+    } catch {
+      return null;
+    }
+  };
+
+  const current = (store: MMKV) => {
+    const plan = parsed(store, FASTING_PLAN_KEY);
+    const fasts = parsed(store, FASTS_KEY);
+    return {
+      plan: isPlan(plan) ? plan : FIRST_PLAN,
+      fasts: Array.isArray(fasts) ? fasts.filter(isFast) : [],
+    };
+  };
+
+  const write = async (key: string, value: unknown) => {
+    if (storage === undefined) {
+      throw new Error(failure ?? 'MMKV is not available');
+    }
+    storage.set(key, JSON.stringify(value));
+  };
+
+  return {
+    read: async () => (storage === undefined ? {plan: FIRST_PLAN, fasts: []} : current(storage)),
+    peek: () => (storage === undefined ? undefined : current(storage)),
+    writePlan: plan => write(FASTING_PLAN_KEY, plan),
+    writeFasts: fasts => write(FASTS_KEY, fasts),
   };
 }
 

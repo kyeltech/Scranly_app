@@ -1,3 +1,5 @@
+import {FIRST_PLAN} from '../domain/fasting';
+import type {Fasting, FastingStore} from './fasting';
 import {isSetup} from './setup';
 import type {Setup, SetupStore} from './setup';
 import {inserted, replaced} from './diary';
@@ -136,6 +138,23 @@ export function memoryWeight(initial: WeightEntry[] = []): WeightStore {
     peek: () => held.map(e => ({...e})),
     add: async entry => {
       held = [...held, {...entry}];
+    },
+  };
+}
+
+/** The fasting plan and the fasts, held in memory. Same standing as the others. */
+export function memoryFasting(initial: Partial<Fasting> = {}): FastingStore {
+  let held: Fasting = {plan: {...(initial.plan ?? FIRST_PLAN)}, fasts: [...(initial.fasts ?? [])]};
+  const copy = () => ({plan: {...held.plan}, fasts: held.fasts.map(f => ({...f}))});
+
+  return {
+    read: async () => copy(),
+    peek: copy,
+    writePlan: async plan => {
+      held = {...held, plan: {...plan}};
+    },
+    writeFasts: async fasts => {
+      held = {...held, fasts: fasts.map(f => ({...f}))};
     },
   };
 }

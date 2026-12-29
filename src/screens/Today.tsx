@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
+import FastCard from '../components/FastCard';
 import UpdateNotice from '../components/UpdateNotice';
 import {FirstOfYear} from '../components/NewYearSparks';
 import {ChevronRight, Cog, Copy, Dots, Plus, Scanner, TrendUp} from '../ui/icons';
@@ -13,6 +14,7 @@ import UndoBar from '../ui/UndoBar';
 import {brand, type as type_, useTheme} from '../theme';
 import type {Palette} from '../theme';
 import type {DayView, MacroKey, MealName} from '../domain/day';
+import type {FastCard as Fast} from '../domain/fasting';
 import type {Notice} from '../domain/releases';
 
 import {today as styles} from '../styles';
@@ -52,6 +54,11 @@ type Props = {
    */
   notice?: Notice;
   onNotice?: () => void;
+  /** Only once fasting has been turned on, and only on today. */
+  fast?: Fast;
+  /** Start, End, or say when it stopped: whichever the card is offering. */
+  onFast?: () => void;
+  onFasting?: () => void;
   /** The first thing logged this year, by its entry's id, while New Year is on. */
   firstOfYear?: {id: string; year: number};
   /** Drawn over the ring, and gone again. New Year's sparks. */
@@ -97,6 +104,9 @@ export default function Today({
   onToday,
   notice,
   onNotice,
+  fast,
+  onFast,
+  onFasting,
   firstOfYear,
   overRing,
 }: Props) {
@@ -276,6 +286,8 @@ export default function Today({
             );
           })}
         </View>
+
+        {fast ? <FastCard card={fast} onAct={onFast} onOpen={onFasting} /> : null}
 
         {/*
           An empty day offers a way out of itself. A blank list is technically

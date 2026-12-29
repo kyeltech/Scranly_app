@@ -7,6 +7,7 @@ import ErrorBoundary from './src/components/ErrorBoundary';
 import Root from './src/navigation/Root';
 import {
   mmkvDiary,
+  mmkvFasting,
   mmkvFoods,
   mmkvMeals,
   mmkvSeen,
@@ -50,6 +51,9 @@ const mealStore = mmkvMeals();
 
 /** The weigh-ins, so the trend is a real one and the budget follows the scale. */
 const weightStore = mmkvWeight();
+
+/** Fasting: whether it is on, and each fast. A running one has to outlive the app. */
+const fastingStore = mmkvFasting();
 
 /**
  * The last release whose what's-new sheet was read. On disk, or the sheet rises
@@ -109,6 +113,7 @@ function Shell() {
         foods={foodStore}
         meals={mealStore}
         weight={weightStore}
+        fasting={fastingStore}
         seen={seenStore}
       />
     </View>

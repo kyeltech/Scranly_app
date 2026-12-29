@@ -64,7 +64,7 @@ original reasoning stays readable, because why it was right then is part of why 
 | Camera | `react-native-vision-camera`. One screen, three readers — `docs/adr/0003` |
 | Reading a label | `@react-native-ml-kit/text-recognition`, on device. Parsing is in `src/readers/label.ts` and owes nothing to the OCR library |
 | Reading a plate | **Not chosen.** `docs/adr/0009-plate-reader.md` is open |
-| Persistence | MMKV (`react-native-mmkv`, built on Nitro) — `docs/adr/0007-onboarding-once.md`. Three stores behind one opener: setup, diary, created foods |
+| Persistence | MMKV (`react-native-mmkv`, built on Nitro) — `docs/adr/0007-onboarding-once.md`. One opener, and a store for each thing kept: setup, diary, foods, saved meals, weigh-ins, fasting |
 | Where the data lives | **Not chosen.** `docs/adr/0010-where-the-data-lives.md` is open: the food database, the API and accounts all wait on it |
 | The food database | Mocks in `src/fixtures/foods.ts`. What you log and what you create are real and on disk |
 

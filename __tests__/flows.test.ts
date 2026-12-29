@@ -64,7 +64,7 @@ it('every screen that can be typed on makes room for the keyboard', () => {
   const typed = sources(resolve('src/screens'))
     .filter(path => path.endsWith('.tsx') && !path.endsWith('.test.tsx'))
     .map(path => ({path, code: readFileSync(path, 'utf8')}))
-    .filter(({code}) => /<(TextInput|Field|AmountPicker)\b/.test(code));
+    .filter(({code}) => /<(TextInput|Field|AmountPicker|TimePicker)\b/.test(code));
 
   expect(typed.length).toBeGreaterThan(8);
   expect(
