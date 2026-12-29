@@ -173,6 +173,35 @@ export const animatedSplash = StyleSheet.create({
   mark: {width: 116, height: 116},
   brand: {...type_.brand},
   tag: {...type_.tag},
+  // The greeting is a line longer than the usual one. The second hangs below it,
+  // so the mark stays where the still launch screen left it.
+  greeting: {alignItems: 'center'},
+  greetingTag: {...type_.tag, letterSpacing: 4},
+  greetingMore: {
+    ...type_.bodyStrong,
+    fontSize: 14,
+    lineHeight: 18,
+    position: 'absolute',
+    top: '100%',
+    marginTop: 7,
+  },
+});
+
+/* ---- src/components/NewYearSparks.tsx ---- */
+export const newYearSparks = StyleSheet.create({
+  over: {position: 'absolute'},
+  tag: {
+    ...type_.caption,
+    fontFamily: fonts.bodyStrong,
+    fontSize: 12,
+    lineHeight: 16,
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginTop: 6,
+  },
 });
 
 /* ---- src/screens/scan/CameraRefused.tsx ---- */

@@ -54,6 +54,8 @@ import {copiedMessage, copiesOf, dayBefore, foodCount} from '../domain/copy';
 import type {CopyMeal} from '../domain/copy';
 import {fromForm, fromReading} from '../domain/food';
 import {mealAt} from '../domain/meal';
+import {NEW_YEAR, firstOfYear, isNewYear} from '../domain/newYear';
+import NewYearSparks from '../components/NewYearSparks';
 import {RELEASES, idOf, launch, noticeFor, releaseFor} from '../domain/releases';
 import type {Release} from '../domain/releases';
 import {gramsOf, scaleTo, toForm} from '../domain/portion';
@@ -322,6 +324,8 @@ export default function Root({
   const [entries, setEntries] = useState<DiaryEntry[]>(
     () => diary.peek?.() ?? [],
   );
+  /** Whether `entries` is what is on disk yet, rather than the empty list before it. */
+  const [diaryRead, setDiaryRead] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -331,12 +335,15 @@ export default function Root({
       .then(logged => {
         if (live) {
           setEntries(logged);
+          setDiaryRead(true);
         }
       });
     return () => {
       live = false;
     };
   }, [diary]);
+
+  const first = firstOfYear(entries, today);
 
   /** The last thing deleted or copied, for as long as it can be undone. */
   const [undoable, setUndoable] = useState<Undoable | undefined>();
@@ -635,6 +642,11 @@ export default function Root({
               onSettings={() => navigation.navigate('Settings')}
               notice={notice}
               onNotice={openTestFlight}
+              firstOfYear={first === undefined ? undefined : {id: first, year: NEW_YEAR.year}}
+              // Not until the diary is read: something already in it is not news.
+              overRing={
+                diaryRead && isNewYear(today) ? <NewYearSparks first={first} /> : undefined
+              }
               /* The starters are this person's most-logged breakfast, so that
                  is the meal the list belongs to. */
               onStarter={() => navigation.navigate('AddFood', {meal: 'Breakfast'})}

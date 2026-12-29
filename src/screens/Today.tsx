@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, ScrollView, Text, View} from 'react-native';
 import Ring from '../components/Ring';
 import UpdateNotice from '../components/UpdateNotice';
+import {FirstOfYear} from '../components/NewYearSparks';
 import {ChevronRight, Cog, Copy, Dots, Plus, Scanner, TrendUp} from '../ui/icons';
 import {sizeToFit} from '../lib/fit';
 import {MINUS, withThousands} from '../lib/format';
@@ -51,6 +52,10 @@ type Props = {
    */
   notice?: Notice;
   onNotice?: () => void;
+  /** The first thing logged this year, by its entry's id, while New Year is on. */
+  firstOfYear?: {id: string; year: number};
+  /** Drawn over the ring, and gone again. New Year's sparks. */
+  overRing?: React.ReactNode;
 };
 
 const MACRO_COLOUR: Record<MacroKey, keyof Palette['macroBar']> = {
@@ -92,6 +97,8 @@ export default function Today({
   onToday,
   notice,
   onNotice,
+  firstOfYear,
+  overRing,
 }: Props) {
   const t = useTheme();
   const barInset = useActionBarInset();
@@ -193,6 +200,7 @@ export default function Today({
             arcs={arcs}
             label={`${figure} ${caption}`}
           />
+          {overRing}
           <View style={styles.ringCentre} pointerEvents="none">
             {/* The ring stays the size it is whatever the phone's text size, so
                 the figure does too: it is sized to the ring. */}
@@ -373,6 +381,7 @@ export default function Today({
                           {food.portion}
                         </Text>
                       ) : null}
+                      {food.id === firstOfYear?.id ? <FirstOfYear year={firstOfYear.year} /> : null}
                     </View>
                     <Text style={[type_.figureMd, {color: t.text}]}>{food.kcal}</Text>
                     <ChevronRight colour={t.textFaint} size={14} />

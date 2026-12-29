@@ -1,10 +1,11 @@
 import React, {useEffect, useRef} from 'react';
-import {AccessibilityInfo, Animated, Easing, View, useWindowDimensions} from 'react-native';
+import {AccessibilityInfo, Animated, Easing, Text, View, useWindowDimensions} from 'react-native';
 import Svg, {Path} from 'react-native-svg';
 import {scheme as activeScheme, schemes, timing} from '../theme';
 import type {SchemeName} from '../theme';
 
 import {MARK_LENGTH, MARK_PATH, MARK_STROKE_WIDTH} from '../ui/icons';
+import {FIREWORKS, FIREWORK_BOX, NEW_YEAR_ICONS} from './fireworks';
 import {SPLASH_ICONS, SPLASH_ICON_BIG, SPLASH_LAYOUT} from './splashIcons';
 import type {SplashIcon} from './splashIcons';
 
@@ -37,6 +38,8 @@ type Props = {
   onFinish: () => void;
   /** Override the scheme set in theme.ts (handy for side-by-side previews). */
   schemeName?: SchemeName;
+  /** Fireworks in among the icons, and a greeting where the line goes. */
+  newYear?: boolean;
 };
 
 /**
@@ -53,7 +56,12 @@ type Props = {
  * tumble into place. They hang there for a beat, then all of it is pulled back
  * into the mark and the splash fades to the app.
  */
-export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) {
+export default function AnimatedSplash({
+  onReveal,
+  onFinish,
+  schemeName,
+  newYear = false,
+}: Props) {
   const palette = (schemeName ? schemes[schemeName] : activeScheme).splash;
   const {width, height} = useWindowDimensions();
   const markScale = useRef(new Animated.Value(0.72)).current;
@@ -64,6 +72,8 @@ export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) 
   const tagOpacity = useRef(new Animated.Value(0)).current;
   /** 0 inside the mark, 1 out in place. */
   const burst = useRef(new Animated.Value(0)).current;
+  /** The same for the fireworks, which go up a moment behind the icons. */
+  const fire = useRef(new Animated.Value(0)).current;
   /** 0 on landing, 1 by the time it is pulled in: a slow float outwards. */
   const drift = useRef(new Animated.Value(0)).current;
   /** 0 out in place, 1 back inside the mark. */
@@ -134,6 +144,7 @@ export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) 
         move(tagOpacity, 1, tagDelay, brandIn, rise),
         move(tagShift, 0, tagDelay, brandIn, rise),
         move(burst, 1, burstDelay, burstIn, Easing.out(Easing.poly(4))),
+        move(fire, 1, burstDelay + timing.fireLag, burstIn, Easing.out(Easing.poly(4))),
         move(drift, 1, landed, pullDelay - landed, Easing.linear),
         move(pull, 1, pullDelay, pullIn, Easing.in(Easing.cubic)),
         move(shrink, 1, pullDelay, pullIn, Easing.out(Easing.cubic)),
@@ -171,6 +182,7 @@ export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) 
     burst,
     drift,
     fade,
+    fire,
     markDraw,
     markScale,
     onFinish,
@@ -191,17 +203,52 @@ export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) 
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants">
-        {SPLASH_ICONS.map(icon => (
+        {(newYear ? NEW_YEAR_ICONS : SPLASH_ICONS).map(icon => (
           <BurstIcon
             key={icon.name}
             icon={icon}
             x={(icon.x * width) / SPLASH_LAYOUT.width}
             y={(icon.y * height) / SPLASH_LAYOUT.height}
-            colour={icon.size > SPLASH_ICON_BIG ? palette.far : palette.foreground}
             burst={burst}
             drift={drift}
-            pull={pull}
-          />
+            pull={pull}>
+            <Svg width="100%" height="100%" viewBox="0 0 24 24">
+              <Path
+                d={icon.d}
+                fill="none"
+                stroke={icon.size > SPLASH_ICON_BIG ? palette.far : palette.foreground}
+                strokeWidth={icon.size > SPLASH_ICON_BIG ? 1.5 : icon.size > 40 ? 1.9 : 2.3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </BurstIcon>
+        ))}
+        {(newYear ? FIREWORKS : []).map(firework => (
+          <BurstIcon
+            key={firework.name}
+            icon={{...firework, name: `firework-${firework.name}`}}
+            x={(firework.x * width) / SPLASH_LAYOUT.width}
+            y={(firework.y * height) / SPLASH_LAYOUT.height}
+            burst={fire}
+            drift={drift}
+            pull={pull}>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox={`${-FIREWORK_BOX / 2} ${-FIREWORK_BOX / 2} ${FIREWORK_BOX} ${FIREWORK_BOX}`}>
+              {firework.rays.map(ray => (
+                <Path
+                  key={ray.d}
+                  d={ray.d}
+                  fill="none"
+                  stroke={palette[ray.ink]}
+                  strokeWidth={ray.width}
+                  strokeLinecap="round"
+                />
+              ))}
+            </Svg>
+          </BurstIcon>
         ))}
       </View>
       <Animated.View
@@ -249,17 +296,33 @@ export default function AnimatedSplash({onReveal, onFinish, schemeName}: Props) 
         ]}>
         Scranly
       </Animated.Text>
-      <Animated.Text
-        style={[
-          styles.tag,
-          {color: palette.tag},
-          {
-            opacity: Animated.multiply(tagOpacity, words),
-            transform: [{translateY: tagShift}],
-          },
-        ]}>
-        ONE DAY AT A TIME
-      </Animated.Text>
+      {newYear ? (
+        <Animated.View
+          style={[
+            styles.greeting,
+            {
+              opacity: Animated.multiply(tagOpacity, words),
+              transform: [{translateY: tagShift}],
+            },
+          ]}>
+          <Text style={[styles.greetingTag, {color: palette.foreground}]}>HAPPY NEW YEAR</Text>
+          <Text numberOfLines={1} style={[styles.greetingMore, {color: palette.foreground}]}>
+            Still one day at a time
+          </Text>
+        </Animated.View>
+      ) : (
+        <Animated.Text
+          style={[
+            styles.tag,
+            {color: palette.tag},
+            {
+              opacity: Animated.multiply(tagOpacity, words),
+              transform: [{translateY: tagShift}],
+            },
+          ]}>
+          ONE DAY AT A TIME
+        </Animated.Text>
+      )}
     </Animated.View>
   );
 }
@@ -270,18 +333,22 @@ type Moves = {
   pull: Animated.Value;
 };
 
-/** One icon: out of the mark in a tumble, a slow float, and back in. */
+/** One thing thrown: out of the mark in a tumble, a slow float, and back in. */
 function BurstIcon({
   icon,
   x,
   y,
-  colour,
   burst,
   drift,
   pull,
-}: Moves & {icon: SplashIcon; x: number; y: number; colour: string}) {
+  children,
+}: Moves & {
+  icon: Omit<SplashIcon, 'd'>;
+  x: number;
+  y: number;
+  children: React.ReactNode;
+}) {
   const {size, tilt, spin, tumble} = icon;
-  const big = size > SPLASH_ICON_BIG;
 
   /** `from` while it is in the mark, `to` once it has landed. */
   const out = (from: number, to: number) =>
@@ -330,16 +397,7 @@ function BurstIcon({
           ],
         },
       ]}>
-      <Svg width="100%" height="100%" viewBox="0 0 24 24">
-        <Path
-          d={icon.d}
-          fill="none"
-          stroke={colour}
-          strokeWidth={big ? 1.5 : size > 40 ? 1.9 : 2.3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
+      {children}
     </Animated.View>
   );
 }

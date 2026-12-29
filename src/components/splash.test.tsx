@@ -10,6 +10,7 @@ import React from 'react';
 import {AccessibilityInfo, Animated, StyleSheet, processColor} from 'react-native';
 import {act, render, screen} from '@testing-library/react-native';
 import AnimatedSplash from './AnimatedSplash';
+import {FIREWORKS, FIREWORK_BOX, NEW_YEAR_ICONS} from './fireworks';
 import {SPLASH_ICONS} from './splashIcons';
 import {schemes, timing} from '../theme';
 import {MARK_LENGTH} from '../ui/icons';
@@ -342,5 +343,54 @@ describe('AnimatedSplash', () => {
     expect(screen.getByText('ONE DAY AT A TIME').props.style).toEqual(
       expect.objectContaining({color: schemes.lime.splash.tag}),
     );
+  });
+});
+
+describe('AnimatedSplash at New Year', () => {
+  const launch = async (newYear?: boolean) => {
+    motion(false);
+    stubAnimation();
+    await render(<AnimatedSplash onFinish={jest.fn()} newYear={newYear} />);
+    await settle();
+  };
+  const thrown = () => screen.getAllByTestId(/^splash-icon-/, {includeHiddenElements: true});
+  const fireworks = () =>
+    screen.queryAllByTestId(/^splash-icon-firework-/, {includeHiddenElements: true});
+
+  it('sends up fireworks with the icons, and says so', async () => {
+    await launch(true);
+
+    expect(fireworks()).toHaveLength(FIREWORKS.length);
+    expect(thrown()).toHaveLength(FIREWORKS.length + NEW_YEAR_ICONS.length);
+    thrown().forEach(one => expect(StyleSheet.flatten(one.props.style).opacity).toBe(0));
+    expect(screen.getByText('HAPPY NEW YEAR')).toBeTruthy();
+    expect(screen.getByText('Still one day at a time')).toBeTruthy();
+    expect(screen.queryByText('ONE DAY AT A TIME')).toBeNull();
+  });
+
+  it('is the usual launch the rest of the year', async () => {
+    await launch();
+
+    expect(fireworks()).toHaveLength(0);
+    expect(thrown()).toHaveLength(SPLASH_ICONS.length);
+    expect(screen.queryByText('HAPPY NEW YEAR')).toBeNull();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
+  });
+
+  it('makes room with icons that exist', () => {
+    // By name, so a renamed icon would quietly end up under a firework.
+    expect(NEW_YEAR_ICONS).toHaveLength(SPLASH_ICONS.length - 7);
+  });
+
+  it('cuts none of the sparks off at the edge of the square', () => {
+    FIREWORKS.forEach(firework => {
+      const tips = firework.rays[2];
+      const furthest = Math.max(...(tips.d.match(/-?\d+\.\d/g) ?? []).map(n => Math.abs(Number(n))));
+      expect(furthest + tips.width / 2).toBeLessThanOrEqual(FIREWORK_BOX / 2);
+    });
+  });
+
+  it('has them all up before they are pulled back in', () => {
+    expect(timing.burstDelay + timing.fireLag + timing.burstIn).toBeLessThan(timing.pullDelay);
   });
 });
