@@ -14,6 +14,7 @@ import {
   mmkvWeight,
   storeFailure,
 } from './src/store/mmkv';
+import {isNewYear} from './src/domain/newYear';
 import {warnIfUnknown} from './src/version';
 import {useTheme} from './src/theme';
 
@@ -58,6 +59,8 @@ const seenStore = mmkvSeen();
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('splash');
+  // Asked once: a launch that crosses midnight finishes as it started.
+  const [newYear] = useState(() => isNewYear(new Date()));
 
   useEffect(() => {
     // A dev build with no AppVersion module cannot say what changed or when it
@@ -79,7 +82,11 @@ export default function App() {
         {phase === 'splash' ? null : <Shell />}
       </ErrorBoundary>
       {phase === 'ready' ? null : (
-        <AnimatedSplash onReveal={handleReveal} onFinish={handleSplashFinish} />
+        <AnimatedSplash
+          onReveal={handleReveal}
+          onFinish={handleSplashFinish}
+          newYear={newYear}
+        />
       )}
       {/* Outside the phase switch: a build that cannot remember setup should
           say so from the first frame, not once the splash has finished. */}

@@ -62,6 +62,8 @@ export type Palette = {
    * Its own pair, because it must not read as an error or as a success.
    */
   caveat: {bg: string; text: string};
+  /** The coloured sparks round the ring at New Year, which have to show on the background. */
+  sparks: string;
   /**
    * The two verdict cards: a pace that can be held, and one that cannot.
    * The goal screen and the trend summary both sit on these.
@@ -142,6 +144,7 @@ export const palettes: Record<ThemeName, Palette> = {
     fill: '#F3F6EC',
     track: '#EEF1E6',
     caveat: {bg: '#F7F3E6', text: '#7A6330'},
+    sparks: brand.limeDeep,
     verdict: {ok: '#EAF5DF', fast: '#FBECEB'},
     guessLine: '#9DBFA4',
     chipOnBg: '#16281F',
@@ -181,6 +184,7 @@ export const palettes: Record<ThemeName, Palette> = {
     fill: '#1E281E',
     track: '#243024',
     caveat: {bg: '#2A2416', text: '#D6BD86'},
+    sparks: brand.lime,
     verdict: {ok: '#1B2A17', fast: '#2E1A19'},
     guessLine: '#4E7355',
     chipOnBg: '#EAF0E4',
@@ -253,6 +257,8 @@ type Scheme = {
     tag: string;
     /** The big icons in the burst, which sit behind the rest. */
     far: string;
+    /** The bright half of the New Year fireworks. */
+    spark: string;
     statusBar: 'dark-content' | 'light-content';
   };
   loading: {
@@ -272,6 +278,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.ink900,
       tag: 'rgba(22, 40, 31, 0.62)',
       far: brand.limeDeep,
+      spark: brand.white,
       statusBar: 'dark-content',
     },
     loading: {
@@ -290,6 +297,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
       far: 'rgba(255, 255, 255, 0.28)',
+      spark: brand.lime,
       statusBar: 'light-content',
     },
     loading: {
@@ -308,6 +316,7 @@ export const schemes: Record<SchemeName, Scheme> = {
       foreground: brand.white,
       tag: 'rgba(255, 255, 255, 0.62)',
       far: 'rgba(255, 255, 255, 0.28)',
+      spark: brand.lime,
       statusBar: 'light-content',
     },
     loading: {
@@ -411,6 +420,8 @@ export const timing = {
   /** The icons leave the mark while it is still drawing itself. */
   burstDelay: 380,
   burstIn: 340,
+  /** How far behind the icons the New Year fireworks go up. */
+  fireLag: 120,
   /** Everything is pulled back in, and the app is drawn underneath. */
   pullDelay: 1130,
   pullIn: 260,

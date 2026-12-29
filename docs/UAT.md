@@ -225,6 +225,20 @@ is not a black shape on a dark card.
 
 ---
 
+## N. New Year
+
+On by itself from 31 December to the end of 3 January, by the phone's own date.
+To see it on any other day, set the phone's date by hand, and set it back after:
+anything logged goes on the day the phone says it is.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| N1 | Phone's date to 1 January 2027. Close Scranly fully, then open it | Fireworks in among the icons, "HAPPY NEW YEAR" and "Still one day at a time". No longer than the usual launch |
+| N2 | On that date, with nothing logged in 2027, log a food | Sparks round the ring once, when Today comes back. The food says "First of 2027" |
+| N3 | Log a second food. Then close Scranly and open it | No sparks either time. The tag stays on the first |
+| N4 | Phone's date to 4 January 2027. Close Scranly and open it | The usual launch, and no tag. Nothing to update |
+| N5 | iPhone Settings → Accessibility → Motion → Reduce Motion on, then N1 and N2 | Straight to the app, and the tag with no sparks |
+
 ## Not testable by hand, and where it is covered instead
 
 - **A rate limit, a 500, a timeout, a malformed entry.** You cannot make Open

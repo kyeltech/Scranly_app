@@ -82,6 +82,36 @@ describe('opening the app', () => {
   });
 });
 
+/** On by the phone's date and off by it, with nothing to download in between. */
+describe('opening the app at New Year', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+    jest.useFakeTimers();
+  });
+
+  const openAt = async (when: string) => {
+    jest.setSystemTime(new Date(when));
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest
+      .spyOn(Animated, 'parallel')
+      .mockReturnValue({start: jest.fn(), stop: jest.fn(), reset: jest.fn()} as never);
+    await render(<App />);
+    await act(async () => {});
+  };
+
+  it('greets people from New Year’s Eve', async () => {
+    await openAt('2026-12-31T08:00:00');
+    expect(screen.getByText('HAPPY NEW YEAR')).toBeTruthy();
+  });
+
+  it('is back to normal on the 4th, by itself', async () => {
+    await openAt('2027-01-04T08:00:00');
+    expect(screen.queryByText('HAPPY NEW YEAR')).toBeNull();
+    expect(screen.getByText('ONE DAY AT A TIME')).toBeTruthy();
+  });
+});
+
 /**
  * The silence that cost a build: MMKV failing to open meant setup on every
  * launch and nothing on screen to say why. In a dev build it says so.
