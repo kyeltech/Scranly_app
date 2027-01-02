@@ -36,6 +36,17 @@ export type Release = {
  */
 export const RELEASES: Release[] = [
   {
+    id: '1.0 (4)',
+    version: '1.0',
+    build: '4',
+    on: '2027-01-02',
+    lines: [
+      'Fasting: turn it on in Settings, then start and end a fast with one tap on Today.',
+      'Change when a fast began or ended, and see when your eating window closes.',
+      'Put right: leave the app open overnight and it now moves on to the new day.',
+    ],
+  },
+  {
     id: '1.0 (3)',
     version: '1.0',
     build: '3',
