@@ -18,6 +18,7 @@ import FailureSheet from './scan/FailureSheet';
 import UpdateNotice from '../components/UpdateNotice';
 import {food} from '../domain/food';
 import {aFreshDay, aNormalDay, anOverBudgetDay} from '../fixtures/days';
+import FastCard from '../components/FastCard';
 import {palettes} from '../theme';
 
 const dark = palettes.dark;
@@ -222,5 +223,16 @@ describe('the update notice in the dark', () => {
     const row = screen.getByLabelText('Get the newest build. New ones land in TestFlight');
     expect(StyleSheet.flatten(row.props.style).backgroundColor).toBe(dark.fill);
     expect(StyleSheet.flatten(row.props.style).backgroundColor).not.toBe(dark.verdict.fast);
+  });
+});
+
+describe('the fasting card in the dark', () => {
+  it('turns End over with the theme, and leaves Start lime', async () => {
+    const view = await render(
+      <FastCard card={{kind: 'running', title: 'Fasting', sub: '', part: 0.5}} />,
+    );
+    expect(backgroundOf('End fast')).toBe(dark.chipOnBg);
+    await view.rerender(<FastCard card={{kind: 'idle', title: 'Not fasting', sub: ''}} />);
+    expect(backgroundOf('Start fast')).toBe('#C2F24D');
   });
 });

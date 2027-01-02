@@ -24,12 +24,14 @@ export default function Settings({
   goalDate = '',
   activity = 'moderate',
   foodsAdded = 0,
+  fasting = 'Off',
   release,
   onBack,
   onGoal,
   onProfile,
   onTargets,
   onMethod,
+  onFasting,
   onFoods,
   onFeedback,
   onWhatsNew,
@@ -41,6 +43,8 @@ export default function Settings({
   /** How active they said they were, for the About you row's value. */
   activity?: Activity;
   foodsAdded?: number;
+  /** '16:8', or 'Off'. */
+  fasting?: string;
   /**
    * The build this is, as '1.0 (4)'. Undefined in a build that cannot read its
    * own version, and the row says so rather than showing a number from
@@ -55,6 +59,7 @@ export default function Settings({
   /** The setup steps these rows show the answers from. */
   onTargets?: () => void;
   onMethod?: () => void;
+  onFasting?: () => void;
   /** The foods you typed in yourself. */
   onFoods?: () => void;
   /** The one ask in the app, and the only screen that collects words. */
@@ -95,6 +100,7 @@ export default function Settings({
     {
       title: 'LOGGING',
       rows: [
+        {kind: 'link', label: 'Fasting', value: fasting, onPress: onFasting},
         {kind: 'link', label: 'Units', soon: true},
         {
           kind: 'toggle',

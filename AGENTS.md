@@ -64,7 +64,7 @@ original reasoning stays readable, because why it was right then is part of why 
 | Camera | `react-native-vision-camera`. One screen, three readers — `docs/adr/0003` |
 | Reading a label | `@react-native-ml-kit/text-recognition`, on device. Parsing is in `src/readers/label.ts` and owes nothing to the OCR library |
 | Reading a plate | **Not chosen.** `docs/adr/0009-plate-reader.md` is open |
-| Persistence | MMKV (`react-native-mmkv`, built on Nitro) — `docs/adr/0007-onboarding-once.md`. Three stores behind one opener: setup, diary, created foods |
+| Persistence | MMKV (`react-native-mmkv`, built on Nitro) — `docs/adr/0007-onboarding-once.md`. One opener, and a store for each thing kept: setup, diary, foods, saved meals, weigh-ins, fasting |
 | Where the data lives | **Not chosen.** `docs/adr/0010-where-the-data-lives.md` is open: the food database, the API and accounts all wait on it |
 | The food database | Mocks in `src/fixtures/foods.ts`. What you log and what you create are real and on disk |
 
@@ -116,6 +116,8 @@ closed it before the next tap. `__tests__/flows.test.ts` now refuses the first t
 - **Tap it, do not only assert it.** Maestro calls a button visible when the keyboard is over it. A
   tap is what finds out, because it lands on the keys.
 - **Never write an assertion to match a known bug.** Fix it, or say it is open.
+- **Name the meal when it matters.** Log food guesses the meal from the clock, so a flow that uses it
+  walks a different Today after 10 pm. That hid a real fault all day: see `.maestro/reopens.yaml`.
 
 Typing screens go through `src/ui/KeyboardRoom.tsx`: `<Screen lifts>`, or a sheet, and `FormScroll`.
 Android does not resize the window for a keyboard any more, whatever the manifest says.

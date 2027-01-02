@@ -1,0 +1,76 @@
+# Turn fasting on, start a fast, and find it still counting after the app was
+# closed. Then put its start right, end it, and log food during another.
+#
+# Cannot cover: one that ran overnight, or past 24 hours. The clock is moved for
+# those in src/navigation/fasting.test.tsx.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
+
+# Off until it is asked for, and who should not fast comes first.
+- assertVisible: "Log food"
+- assertNotVisible: "Not fasting"
+- tapOn: "Settings"
+- tapOn: "Fasting"
+- assertVisible: "Fasting isn.t for everyone"
+- assertVisible: "You have, or have had, an eating disorder"
+- tapOn: "None of these are me"
+- tapOn: "One hour less"
+- assertVisible: "Then 9 hours to eat"
+- tapOn: "Turn on fasting"
+- assertVisible: "15 hours, then 9 to eat"
+
+- tapOn: "Start fast"
+- assertVisible: "Fasting for .*"
+
+# The timer is worked out from when it started, not kept running.
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 20000
+- assertVisible: "Fasting for .*"
+
+# Started earlier than the tap. Saved with the keyboard still open.
+- tapOn: "Fasting for .*"
+- assertVisible: "None yet.*"
+- tapOn: "Change when it started.*"
+- assertVisible: "When did you start.*"
+- tapOn: "Edit time.*"
+- eraseText: 10
+- inputText: "12:01am"
+- tapOn: "Save changes"
+- assertNotVisible: "When did you start.*"
+- assertVisible: "Change when it started, Today 12:01am"
+
+# A tap by mistake costs nothing.
+- tapOn: "End fast"
+- assertVisible: "Fast ended.*"
+- tapOn: "Undo"
+- assertVisible: "Change when it started, Today 12:01am"
+- tapOn: "End fast"
+- assertVisible: "Start fast"
+- assertVisible: "Today 12:01am to .*"
+- tapOn: "Back"
+- assertVisible: "Your 9 hours end at .*"
+
+# Food during a fast: it asks, and does not decide.
+- tapOn: "Start fast"
+- assertVisible: "Fasting for .*"
+- tapOn: "Log food"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- tapOn: "Add Porridge oats"
+- tapOn: "Add 1 item"
+- assertVisible: "End your fast.*"
+- tapOn: "Keep fasting"
+- assertNotVisible: "End your fast.*"
+- assertVisible: "Fasting for .*"
+- assertVisible: "152 of .*"

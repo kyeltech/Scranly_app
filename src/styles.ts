@@ -1638,6 +1638,104 @@ export const weightTrend = StyleSheet.create({
   actions: {paddingHorizontal: spacing.lg, paddingBottom: 12},
 });
 
+/* ---- fasting: src/screens/Fasting*.tsx, FastTimes.tsx ---- */
+export const fasting = StyleSheet.create({
+  fill: {flex: 1},
+  body: {paddingHorizontal: spacing.lg, paddingBottom: 24},
+  words: {flex: 1},
+  label: {marginTop: 20, marginBottom: 2},
+  centred: {textAlign: 'center', marginTop: 12},
+  small: {...type_.caption, fontSize: 14, lineHeight: 21, marginTop: 14},
+  heading: {...type_.productTitle, fontSize: 26, letterSpacing: -0.6, lineHeight: 32, marginTop: 22},
+  question: {...type_.title, letterSpacing: -0.6, lineHeight: 30, marginTop: 22},
+  lead: {marginTop: 6, marginBottom: 6},
+  who: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 46,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  box: {borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginTop: 18},
+  boxText: {...type_.body, fontSize: 14, lineHeight: 21},
+  choices: {marginTop: 18},
+  example: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  plan: {
+    height: 36,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planLabel: {...type_.bodyStrong, fontSize: 14},
+  ring: {alignItems: 'center', justifyContent: 'center', marginTop: 12},
+  centre: {position: 'absolute', alignItems: 'center', width: 136},
+  figure: {...type_.figureLg, fontSize: 36, letterSpacing: -1.2},
+  caption: {...type_.caption, fontWeight: '600', textAlign: 'center', marginTop: 4},
+  times: {flexDirection: 'row', gap: 10, marginTop: 10},
+  time: {flex: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12},
+  when: {...type_.bodyStrong, marginTop: 2},
+  dashed: {alignSelf: 'flex-start', borderBottomWidth: 1.5, borderStyle: 'dashed'},
+  care: {minHeight: 44, justifyContent: 'center', marginTop: 4},
+  careText: {textAlign: 'center'},
+  link: {textDecorationLine: 'underline'},
+  none: {marginTop: 6},
+  past: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 54,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  actions: {
+    gap: 8,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  sides: {marginTop: 18},
+  total: {flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 18},
+  lasted: {...type_.figureLg, fontSize: 28},
+});
+
+/* ---- src/ui/TimePicker.tsx ---- */
+export const timePicker = StyleSheet.create({
+  days: {marginTop: 12},
+  time: {borderBottomWidth: 1.5, borderStyle: 'dashed', paddingHorizontal: 6},
+  input: {fontSize: 34, lineHeight: 42, minWidth: 150, textAlign: 'center', paddingVertical: 0},
+});
+
+/* ---- src/components/FastCard.tsx ---- */
+export const fastCard = StyleSheet.create({
+  card: {
+    marginTop: 18,
+    marginHorizontal: spacing.lg,
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingLeft: 16,
+    paddingRight: 12,
+  },
+  row: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  words: {flex: 1, minHeight: 44, justifyContent: 'center'},
+  title: {fontWeight: '700'},
+  act: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  track: {height: 6, borderRadius: radius.pill, marginTop: 10, marginRight: 4, overflow: 'hidden'},
+  fill: {height: 6, borderRadius: radius.pill, backgroundColor: brand.lime},
+});
+
 /* ---- src/screens/FoodDetail.tsx ---- */
 export const foodDetail = StyleSheet.create({
   body: {paddingHorizontal: spacing.lg, paddingTop: 10},

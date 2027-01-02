@@ -123,6 +123,17 @@ This is for the things only a phone, a tin of beans and a thumb can tell you.
 | M3a | The same → Remove this food | It names what happens to each meal before you agree |
 | M4 | Make a meal → Add a food → scan something | It goes into the meal and not into today |
 | M5 | Swipe back from Today after logging anything | It does not go back to a finished form |
+| FA1 | Settings → Fasting | It says who should not fast before anything else. Leave fasting off puts you back, with nothing on Today |
+| FA2 | None of these are me → choose the hours → Turn on fasting | 12 to 18 and no further. A card on Today, above Logged today |
+| FA3 | Start, then close the app fully and open it an hour later | The hour is there |
+| FA4 | Start in the evening, and open the app in the morning without having closed it | Today is the new day, and the card is still counting |
+| FA5 | End, then Undo | It carries on from when it really started. The second time, leave it: the card says when the eating window closes |
+| FA6 | Tap the card → STARTED → type a time and tap Save changes with the keyboard still open | iPhone and Android: the button is above the keyboard, and the typed time is the one saved |
+| FA7 | Hold + or − on a time | It runs on by itself, and stops when let go |
+| FA8 | A past fast → move it so that it overlaps another | It names the other one, and will not save |
+| FA9 | Log food during a fast | Asks "End your fast?" every time. Keep fasting leaves it running, and the food is logged either way |
+| FA10 | Leave one running for more than 24 hours | The card asks when you stopped. It never ends by itself |
+| FA11 | Your plan → Turn off fasting during a fast | Asks what to do with it. Past fasts are there when it is turned on again |
 | E2 | Weigh a portion from the serving sheet | Grams in, kcal out, no guessing when the basis is unknown |
 | E3 | Weigh-in → type a weight | Saved, and the trend has it |
 | E4 | Photograph a scale | It walks the flow and says the read is a placeholder — it does not claim to have read your scale |
@@ -221,7 +232,8 @@ is not a black shape on a dark card.
 | M1 | Log three foods, force-quit, relaunch | All three still there, budget right |
 | M2 | Create a food, relaunch | Still in Foods you added |
 | M3 | Weigh in, relaunch | Still in the trend |
-| M4 | Fresh install | Onboarding asks the four questions. Finish it and it never asks again |
+| M4 | On Android, log two foods to Snack, close the app, open it, tap the gear | Settings opens. Nothing happening is the fault `.maestro/reopens.yaml` is for |
+| M5 | Fresh install | Onboarding asks the four questions. Finish it and it never asks again |
 
 ---
 

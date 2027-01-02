@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {Linking, Platform, StyleSheet, View} from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {BackHandler, Linking, Platform, StyleSheet, View} from 'react-native';
 import {
   NavigationContainer,
   DefaultTheme,
@@ -38,6 +38,22 @@ import type {Draft} from './useSavedMeals';
 import {amountOf, itemsFrom, mealFrom, removalNote, usedBy, withItem, withoutFood} from '../domain/meals';
 import type {MealFoods} from '../domain/meals';
 import {foodOf, timesLogged} from '../domain/history';
+import Fasting from '../screens/Fasting';
+import FastingCaution from '../screens/FastingCaution';
+import FastingPlan from '../screens/FastingPlan';
+import FastTimes from '../screens/FastTimes';
+import AskSheet from '../ui/AskSheet';
+import {useFasting, useTick} from './useFasting';
+import {
+  cardFor,
+  eatingUntil,
+  fastName,
+  hoursAndMinutes,
+  isForgotten,
+  minutesOf,
+  planName,
+  runningFast,
+} from '../domain/fasting';
 import WeighIn from '../screens/WeighIn';
 import WeightTrend from '../screens/WeightTrend';
 import Settings from '../screens/Settings';
@@ -63,6 +79,7 @@ import type {FoodItem, NewFood} from '../domain/food';
 import {kyel, kyelsGoal} from '../fixtures/profile';
 import {
   memoryDiary,
+  memoryFasting,
   memoryFoods, memoryMeals,
   memorySeen,
   memoryStore,
@@ -72,6 +89,8 @@ import * as app from '../version';
 import {canSend as configured} from '../readers/feedback';
 import {inserted} from '../store/diary';
 import type {DiaryStore} from '../store/diary';
+import type {Fast} from '../domain/fasting';
+import type {FastingStore} from '../store/fasting';
 import type {SeenStore} from '../store/seen';
 import type {FoodStore} from '../store/foods';
 import type {MealStore} from '../store/meals';
@@ -144,6 +163,14 @@ export type RootParams = {
   ScalePhoto: undefined;
   Weight: undefined;
   Settings: undefined;
+  Fasting: undefined;
+  /** `asking` is on the way to turning it on. Otherwise it is only to be read. */
+  FastingCaution: {asking: boolean};
+  FastingPlan: undefined;
+  /** The running fast by when it began or stopped, or a past one by its id. */
+  FastTimes: {asks: 'start' | 'stop'} | {asks: 'past'; id: string};
+  FastThrow: undefined;
+  FastOff: undefined;
   /** The one ask in the app. Two ways in: Settings, and the what's-new sheet. */
   Feedback: undefined;
 };
@@ -199,6 +226,7 @@ export default function Root({
   foods: givenFoods,
   meals: givenMeals,
   weight: givenWeight,
+  fasting: givenFasting,
   now,
   initialRoute,
 }: {
@@ -233,6 +261,8 @@ export default function Root({
   meals?: MealStore;
   /** The weigh-ins, from which the trend and the current weight are read. */
   weight?: WeightStore;
+  /** The fasting plan and the fasts (ADR-0016). */
+  fasting?: FastingStore;
   /**
    * Where setup is kept. ADR-0007: the gate, not the store. The app passes one
    * that outlives this component; left out, setup lasts as long as the mount,
@@ -251,6 +281,8 @@ export default function Root({
   const foods = givenFoods ?? foodsFallback;
   const [weightFallback] = useState(memoryWeight);
   const weight = givenWeight ?? weightFallback;
+  const [fastingFallback] = useState(memoryFasting);
+  const fasting = useFasting(givenFasting ?? fastingFallback);
   const [seenFallback] = useState(memorySeen);
   const seen = givenSeen ?? seenFallback;
 
@@ -315,6 +347,16 @@ export default function Root({
   const today = now ?? new Date();
   const todayIso = isoDate(today.getFullYear(), today.getMonth(), today.getDate());
   const [dayIso, setDayIso] = useState(todayIso);
+  /**
+   * Left open overnight, today is another day in the morning. Somebody looking
+   * at today goes with it; somebody looking at last Tuesday stays there.
+   */
+  const lastToday = useRef(todayIso);
+  useEffect(() => {
+    const was = lastToday.current;
+    lastToday.current = todayIso;
+    setDayIso(current => (current === was ? todayIso : current));
+  }, [todayIso]);
 
   /**
    * The diary, read once and kept here. Written through `log` below so the
@@ -356,6 +398,78 @@ export default function Root({
     const timer = setTimeout(() => setUndoable(undefined), UNDO_MS);
     return () => clearTimeout(timer);
   }, [undoable]);
+
+  const fast = runningFast(fasting.fasts);
+  useTick(
+    fasting.plan.on &&
+      (fast !== undefined || eatingUntil(fasting.fasts, today) !== undefined),
+  );
+  /** Now, at the moment of a tap, which can be a while after the last draw. */
+  const moment = () => now ?? new Date();
+
+  /**
+   * What was just logged during a fast, until the question about it is
+   * answered. It is asked over everything, because food is logged from eight
+   * different places and each of them closes behind itself.
+   */
+  const [ateWhileFasting, setAte] = useState<string | undefined>();
+  const ate = (foods: string[]) => {
+    // Not after a whole day: the card is already asking when it stopped.
+    if (fasting.plan.on && fast && dayIso === todayIso && !isForgotten(fast, moment())) {
+      setAte(foods.length === 1 ? `${foods[0]} is` : `${foods.length} foods are`);
+    }
+  };
+
+  /**
+   * Starting and ending are a tap on a card with no room for an error, so one
+   * that could not be saved is said in the bar at the bottom, with another go.
+   */
+  const orRetry = async (stuck: string, act: () => Promise<void>) => {
+    try {
+      await act();
+    } catch (error: unknown) {
+      console.warn(`[scranly] ${stuck}: ${String(error)}`);
+      setUndoable({done: stuck, stuck, back: act, failed: true});
+    }
+  };
+
+  const startFast = () => {
+    const at = moment();
+    const begun = {
+      id: newId(todayIso, 'fast'),
+      startedAt: at.toISOString(),
+      goalHours: fasting.plan.goalHours,
+    };
+    // Undoing the last one now would leave two of them running.
+    setUndoable(undefined);
+    return orRetry('Your fast didn’t start', () => fasting.put(begun));
+  };
+
+  /** Rejects when it could not be saved. */
+  const finishFast = async (done: Fast) => {
+    await fasting.put(done);
+    setUndoable({
+      done: `Fast ended, ${hoursAndMinutes(minutesOf(done, moment()))}`,
+      stuck: 'Could not carry that fast on',
+      back: () => fasting.put({...done, endedAt: undefined}),
+    });
+  };
+
+  const endFast = () => {
+    const done = fast && {...fast, endedAt: moment().toISOString()};
+    return done
+      ? orRetry('Your fast didn’t end', () => finishFast(done))
+      : Promise.resolve();
+  };
+
+  const deleteFast = async (gone: Fast) => {
+    await fasting.drop(gone.id);
+    setUndoable({
+      done: `${fastName(gone, moment())} deleted`,
+      stuck: 'Could not put that fast back',
+      back: () => fasting.put(gone),
+    });
+  };
 
   /** The weigh-ins, read once and kept here. Written through `logWeight` below. */
   const [weightLog, setWeightLog] = useState<WeightEntry[]>(
@@ -463,6 +577,7 @@ export default function Root({
   const log = (items: FoodItem[], meal: MealName) => {
     const logged = items.map(item => asEntry(item, meal, dayIso));
     setEntries(current => [...current, ...logged]);
+    ate(logged.map(e => e.name));
     for (const entry of logged) {
       diary.add(entry).catch((error: unknown) => {
         console.warn(
@@ -487,6 +602,7 @@ export default function Root({
     const entry: DiaryEntry = {...quick, id: newId(dayIso, 'quick'), date: dayIso, meal};
     await diary.add(entry);
     setEntries(current => [...current, entry]);
+    ate([entry.name]);
   };
 
   const deleteEntry = async (entry: DiaryEntry) => {
@@ -523,6 +639,7 @@ export default function Root({
     const ids = added.map(e => e.id);
     await diary.addAll(added);
     setEntries(current => [...current, ...added]);
+    ate(added.map(e => e.name));
     setUndoable({
       done,
       stuck: 'Could not take those out',
@@ -539,7 +656,8 @@ export default function Root({
     onPress: () => {
       undoable
         .back()
-        .then(() => setUndoable(undefined))
+        // A second go at ending a fast leaves an Undo of its own, which stays.
+        .then(() => setUndoable(current => (current === undoable ? undefined : current)))
         .catch((error: unknown) => {
           console.warn(`[scranly] ${undoable.stuck}: ${String(error)}`);
           setUndoable({...undoable, failed: true});
@@ -642,6 +760,20 @@ export default function Root({
               onSettings={() => navigation.navigate('Settings')}
               notice={notice}
               onNotice={openTestFlight}
+              // Only on today: a past day has no fast to start or end.
+              fast={
+                dayIso === todayIso ? cardFor(fasting.plan, fasting.fasts, today) : undefined
+              }
+              onFasting={() => navigation.navigate('Fasting')}
+              onFast={() => {
+                if (fast === undefined) {
+                  startFast();
+                } else if (isForgotten(fast, moment())) {
+                  navigation.navigate('FastTimes', {asks: 'stop'});
+                } else {
+                  endFast();
+                }
+              }}
               firstOfYear={first === undefined ? undefined : {id: first, year: NEW_YEAR.year}}
               // Not until the diary is read: something already in it is not news.
               overRing={
@@ -1328,6 +1460,14 @@ export default function Root({
               goalKg={goal.targetWeightKg}
               goalDate={goalDate}
               foodsAdded={saved.created.length}
+              fasting={fasting.plan.on ? planName(fasting.plan.goalHours) : 'Off'}
+              // Who should not fast is asked every time it is turned on, and
+              // not once: the answer can change.
+              onFasting={() =>
+                fasting.plan.on
+                  ? navigation.navigate('FastingPlan')
+                  : navigation.navigate('FastingCaution', {asking: true})
+              }
               onBack={navigation.goBack}
               activity={profile.activity}
               onGoal={() => navigation.navigate('Onboarding', {step: 'goal'})}
@@ -1345,8 +1485,178 @@ export default function Root({
             />
           )}
         </Stack.Screen>
+
+        <Stack.Screen name="Fasting">
+          {({navigation}: Props<'Fasting'>) => (
+            <Fasting
+              plan={fasting.plan}
+              fasts={fasting.fasts}
+              now={today}
+              undo={undo}
+              onBack={navigation.goBack}
+              onPlan={() => navigation.navigate('FastingPlan')}
+              onStart={startFast}
+              onEnd={endFast}
+              onStopped={() => navigation.navigate('FastTimes', {asks: 'stop'})}
+              onTimes={() => navigation.navigate('FastTimes', {asks: 'start'})}
+              onFast={id => navigation.navigate('FastTimes', {asks: 'past', id})}
+              onWho={() => navigation.navigate('FastingCaution', {asking: false})}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="FastingCaution">
+          {({navigation, route}: Props<'FastingCaution'>) => (
+            <FastingCaution
+              asking={route.params.asking}
+              onBack={navigation.goBack}
+              onFine={() => navigation.navigate('FastingPlan')}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="FastingPlan">
+          {({navigation}: Props<'FastingPlan'>) => (
+            <FastingPlan
+              goalHours={fasting.plan.goalHours}
+              on={fasting.plan.on}
+              running={fast !== undefined}
+              onBack={navigation.goBack}
+              onSave={async goalHours => {
+                if (fasting.plan.on) {
+                  await fasting.setPlan({...fasting.plan, goalHours});
+                  navigation.goBack();
+                  return;
+                }
+                // The only way here with it off is past who should not fast.
+                await fasting.setPlan({on: true, goalHours, cautionReadOn: todayIso});
+                setDayIso(todayIso);
+                navigation.popTo('Today');
+              }}
+              onTurnOff={async () => {
+                if (fast) {
+                  navigation.navigate('FastOff');
+                  return;
+                }
+                await fasting.setPlan({...fasting.plan, on: false});
+                navigation.popTo('Today');
+              }}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="FastTimes"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation, route}: Props<'FastTimes'>) => {
+            const {params} = route;
+            const shown =
+              params.asks === 'past' ? fasting.fasts.find(f => f.id === params.id) : fast;
+            // Gone for the moment between a delete and this sheet closing.
+            return shown === undefined ? null : (
+              <FastTimes
+                fast={shown}
+                all={fasting.fasts}
+                now={today}
+                asks={params.asks}
+                onClose={navigation.goBack}
+                onSave={async next => {
+                  await (params.asks === 'stop' ? finishFast(next) : fasting.put(next));
+                  navigation.goBack();
+                }}
+                onDelete={async () => {
+                  if (params.asks !== 'past') {
+                    navigation.navigate('FastThrow');
+                    return;
+                  }
+                  await deleteFast(shown);
+                  navigation.goBack();
+                }}
+              />
+            );
+          }}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="FastThrow"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation}: Props<'FastThrow'>) =>
+            fast === undefined ? null : (
+              <AskSheet
+                title="Throw this fast away?"
+                body={`It’s been running for ${hoursAndMinutes(minutesOf(fast, today))}. It won’t show in your past fasts.`}
+                choices={[
+                  {
+                    label: 'Throw it away',
+                    look: 'red',
+                    act: async () => {
+                      await fasting.drop(fast.id);
+                      navigation.popTo('Today');
+                    },
+                  },
+                  {label: 'Keep it', look: 'ghost', act: async () => navigation.goBack()},
+                ]}
+              />
+            )
+          }
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="FastOff"
+          options={{presentation: 'transparentModal', animation: 'fade'}}>
+          {({navigation}: Props<'FastOff'>) => {
+            const off = async () => {
+              await fasting.setPlan({...fasting.plan, on: false});
+              navigation.popTo('Today');
+            };
+            return fast === undefined ? null : (
+              <AskSheet
+                title="Turn off fasting?"
+                body={`You’re ${hoursAndMinutes(minutesOf(fast, today))} into a fast. Your past fasts are kept either way.`}
+                choices={[
+                  {
+                    label: 'End it and turn off',
+                    act: async () => {
+                      await fasting.put({...fast, endedAt: moment().toISOString()});
+                      await off();
+                    },
+                  },
+                  {
+                    label: 'Throw it away and turn off',
+                    look: 'soft',
+                    act: async () => {
+                      await fasting.drop(fast.id);
+                      await off();
+                    },
+                  },
+                  {label: 'Keep fasting on', look: 'ghost', act: async () => navigation.goBack()},
+                ]}
+              />
+            );
+          }}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
+    {ateWhileFasting && fast ? (
+      <View style={StyleSheet.absoluteFill}>
+        <Closable onClose={() => setAte(undefined)}>
+          <AskSheet
+            title="End your fast?"
+            body={`${ateWhileFasting} logged for today. You’re ${hoursAndMinutes(minutesOf(fast, today))} into your fast.`}
+            choices={[
+              {
+                label: 'End it now',
+                act: async () => {
+                  await finishFast({...fast, endedAt: moment().toISOString()});
+                  setAte(undefined);
+                },
+              },
+              {label: 'Keep fasting', look: 'ghost', act: async () => setAte(undefined)},
+            ]}
+          />
+        </Closable>
+      </View>
+    ) : null}
     {/* Over everything, including Settings, because it is a sheet rather than a
         destination — and `box-none` so only the sheet itself takes taps. */}
     {sheet.length > 0 ? (
@@ -1372,6 +1682,20 @@ export default function Root({
     ) : null}
     </>
   );
+}
+
+/** Something over the navigator, which Android’s back button knows nothing about. */
+function Closable({onClose, children}: {onClose: () => void; children: React.ReactNode}) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close.current();
+      return true;
+    });
+    return () => back.remove();
+  }, []);
+  return <>{children}</>;
 }
 
 /**

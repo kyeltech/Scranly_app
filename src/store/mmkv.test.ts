@@ -1,8 +1,11 @@
 import {createMMKV} from 'react-native-mmkv';
 import {
   DIARY_KEY,
+  FASTING_PLAN_KEY,
+  FASTS_KEY,
   MEALS_KEY,
   mmkvDiary,
+  mmkvFasting,
   mmkvFoods,
   mmkvMeals,
   mmkvStore,
@@ -380,5 +383,49 @@ describe('the MMKV weight log', () => {
     mmkvMock.__setRaw(WEIGHT_KEY, JSON.stringify([weighed, {date: '2026-09-26'}]));
 
     await expect(mmkvWeight().read()).resolves.toEqual([weighed]);
+  });
+});
+
+describe('the MMKV fasting store', () => {
+  const fast = {id: 'f1', startedAt: '2026-09-15T19:10:00.000Z', goalHours: 16};
+  const plan = {on: true, goalHours: 16, cautionReadOn: '2026-09-15'};
+  const off = {on: false, goalHours: 16};
+
+  it('still has a running fast after a relaunch', async () => {
+    await mmkvFasting().writePlan(plan);
+    await mmkvFasting().writeFasts([fast]);
+
+    expect(mmkvFasting().peek?.()).toEqual({plan, fasts: [fast]});
+    await expect(mmkvFasting().read()).resolves.toEqual({plan, fasts: [fast]});
+  });
+
+  it('is off and empty on a fresh install', () => {
+    expect(mmkvFasting().peek?.()).toEqual({plan: off, fasts: []});
+  });
+
+  it('keeps the fasts when the plan is broken, and turns fasting off', async () => {
+    await mmkvFasting().writeFasts([fast]);
+    mmkvMock.__setRaw(FASTING_PLAN_KEY, '{"on":true');
+
+    expect(mmkvFasting().peek?.()).toEqual({plan: off, fasts: [fast]});
+  });
+
+  it('skips a fast it cannot count, and keeps the rest', () => {
+    mmkvMock.__setRaw(FASTS_KEY, JSON.stringify([{...fast, startedAt: 'last night'}, fast]));
+    expect(mmkvFasting().peek?.()?.fasts).toEqual([fast]);
+    mmkvMock.__setRaw(FASTS_KEY, '"none"');
+    expect(mmkvFasting().peek?.()?.fasts).toEqual([]);
+  });
+
+  it('refuses to pretend it saved with no storage to save to', async () => {
+    const quiet = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mmkvMock.__setMmkvNative(false);
+    const store = mmkvFasting();
+
+    expect(store.peek?.()).toBeUndefined();
+    await expect(store.read()).resolves.toEqual({plan: off, fasts: []});
+    await expect(store.writeFasts([fast])).rejects.toThrow();
+    await expect(store.writePlan(plan)).rejects.toThrow();
+    quiet.mockRestore();
   });
 });
