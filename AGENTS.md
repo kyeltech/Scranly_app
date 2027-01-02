@@ -116,6 +116,8 @@ closed it before the next tap. `__tests__/flows.test.ts` now refuses the first t
 - **Tap it, do not only assert it.** Maestro calls a button visible when the keyboard is over it. A
   tap is what finds out, because it lands on the keys.
 - **Never write an assertion to match a known bug.** Fix it, or say it is open.
+- **Name the meal when it matters.** Log food guesses the meal from the clock, so a flow that uses it
+  walks a different Today after 10 pm. That hid a real fault all day: see `.maestro/reopens.yaml`.
 
 Typing screens go through `src/ui/KeyboardRoom.tsx`: `<Screen lifts>`, or a sheet, and `FormScroll`.
 Android does not resize the window for a keyboard any more, whatever the manifest says.

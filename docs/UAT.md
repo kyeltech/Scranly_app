@@ -232,7 +232,8 @@ is not a black shape on a dark card.
 | M1 | Log three foods, force-quit, relaunch | All three still there, budget right |
 | M2 | Create a food, relaunch | Still in Foods you added |
 | M3 | Weigh in, relaunch | Still in the trend |
-| M4 | Fresh install | Onboarding asks the four questions. Finish it and it never asks again |
+| M4 | On Android, log two foods to Snack, close the app, open it, tap the gear | Settings opens. Nothing happening is the fault `.maestro/reopens.yaml` is for |
+| M5 | Fresh install | Onboarding asks the four questions. Finish it and it never asks again |
 
 ---
 

@@ -111,6 +111,12 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
+    // React Native lists its views in this, and 1.4.0 to 1.4.2 can lose one that
+    // is still on screen: Settings then opens on nothing. React Native 0.87 asks
+    // for 1.4.0 and other libraries raise it to 1.4.2. Goes when React Native
+    // asks for 1.4.3 or later itself.
+    implementation("androidx.collection:collection:1.4.4")
+
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {

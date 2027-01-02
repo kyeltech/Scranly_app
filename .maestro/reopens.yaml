@@ -1,0 +1,47 @@
+# Open the app again with two snacks on Today, then open Settings.
+#
+# The launch removes about a hundred views at once, and an Android library could
+# lose track of one that was still on screen (__tests__/androidviews.test.ts).
+# Which one depends on what Today holds. With two snacks it was the stack every
+# screen goes into, so Settings never appeared. Found at 10 pm, when Log food
+# starts to guess Snack: `remembers` had passed all day.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn: "Set up my targets"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "See my targets"
+- tapOn: "Start logging"
+
+# Snack by name, so this finds the same thing at any hour.
+- scrollUntilVisible:
+    element:
+      text: "Add to Snack"
+    centerElement: true
+- tapOn: "Add to Snack"
+- tapOn: "Search foods and brands"
+- inputText: "oats"
+- tapOn: "Add Porridge oats"
+- tapOn: "Clear search"
+- tapOn: "Search foods and brands"
+- inputText: "milk"
+- tapOn: "Add Semi-skimmed milk"
+- tapOn: "Add 2 items"
+- assertVisible: "Porridge oats"
+
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 20000
+- assertVisible: "250 of .*"
+
+# The first screen opened after a launch, which is the one that went missing.
+- tapOn: "Settings"
+- assertVisible: "About you"
+- tapOn: "Back"
+- tapOn: "Weight"
+- assertVisible: "Too early to call"
